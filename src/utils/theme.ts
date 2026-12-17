@@ -8,7 +8,7 @@ export const THEME_COLORS: Record<ThemeMode, string> = {
 };
 
 export function parseThemeMode(value: string | null | undefined): ThemeMode {
-  return value === 'light' ? 'light' : 'dark';
+  return value === 'dark' ? 'dark' : 'light';
 }
 
 export function getNextThemeMode(current: ThemeMode): ThemeMode {
@@ -17,12 +17,12 @@ export function getNextThemeMode(current: ThemeMode): ThemeMode {
 
 export function readStoredTheme(): ThemeMode {
   if (typeof window === 'undefined') {
-    return 'dark';
+    return 'light';
   }
   try {
     return parseThemeMode(window.localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 

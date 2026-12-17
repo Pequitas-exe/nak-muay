@@ -78,7 +78,8 @@
 - [x] Rediseño visual "Ring de Combate" (`design-system/nak-muay/MASTER.md`, paleta azul cobalto + rojo carmesí + pizarra medianoche)
 - [x] Selector **Día (claro) / Noche (oscuro)** (`ThemeToggle`, `ThemeContext`, `src/utils/theme.ts`, contraste WCAG AA en ambos modos y pruebas `theme.test.ts`)
 - [x] Blindaje de estabilidad (`ErrorBoundary`, `generateUuid()` compatible con LAN HTTP, `<Suspense>` dentro de `AppLayout`, pruebas `uuidAndModals.test.ts`)
-- [x] Commit inicial limpio en rama `main` listo para subir a GitHub
+- [x] Simplificación post-despliegue: Modo Día por defecto, Dashboard limpio (Ingresos Mensuales, Alumnos por Disciplina y Alertas), unificación de cobro dentro de **Membresías** (ocultando `/pagos` del menú), eliminación de fecha redundante en formulario y generación de **Boleta electrónica PDF** descargable y compartible por WhatsApp (`receipt.ts`, `receiptPdf.ts`, `ReceiptModal.tsx`)
+- [x] Commit limpio en rama `main` listo para actualizar Cloudflare Pages vía GitHub
 
 ### Pendientes externos (en cuentas del usuario cuando desee publicar):
 - [ ] Subir el repositorio a GitHub y conectar **Cloudflare Pages Free** siguiendo `docs/DEPLOYMENT.md`

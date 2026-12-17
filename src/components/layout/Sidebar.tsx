@@ -4,7 +4,7 @@ import { SocialLinks } from '@/components/ui/SocialLinks';
 import { useAuth } from '@/contexts/AuthContext';
 import { NAV_ITEMS, type NavItem } from './navigation';
 
-const DAILY_IDS = new Set(['dashboard', 'students', 'memberships', 'expirations', 'payments']);
+const DAILY_IDS = new Set(['dashboard', 'students', 'memberships', 'expirations']);
 
 function SidebarLink({
   item,

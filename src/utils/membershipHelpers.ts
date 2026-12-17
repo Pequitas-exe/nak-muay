@@ -2,11 +2,18 @@ import type {
   Discipline,
   MembershipDynamicStatus,
   MembershipWithStatus,
+  Payment,
+  PaymentMethod,
   Student,
   StudentStatus,
 } from '@/types/domain';
 import { getTodayInLima } from './date';
 import { computeMembershipStatus } from './membershipStatus';
+
+export type MembershipPaymentSummary = Pick<
+  Payment,
+  'id' | 'membership_id' | 'payment_date' | 'payment_method' | 'amount'
+>;
 
 export type EnrichedMembership = {
   membership: MembershipWithStatus;
@@ -20,6 +27,10 @@ export type EnrichedMembership = {
   isActive: boolean;
   daysRemaining: number;
   daysOverdue: number;
+  paymentId: string | null;
+  paymentDate: string | null;
+  paymentMethod: PaymentMethod | null;
+  paymentAmount: number | null;
 };
 
 const STATUS_SORT_WEIGHT: Record<MembershipDynamicStatus, number> = {
@@ -35,20 +46,29 @@ export function enrichMemberships({
   memberships,
   students,
   disciplines,
+  payments = [],
   todayLima = getTodayInLima(),
 }: {
   memberships: MembershipWithStatus[];
   students: Student[];
   disciplines: Discipline[];
+  payments?: MembershipPaymentSummary[];
   todayLima?: string;
 }): EnrichedMembership[] {
   const studentMap = new Map(students.map((s) => [s.id, s]));
   const disciplineMap = new Map(disciplines.map((d) => [d.id, d]));
+  const paymentByMembership = new Map<string, MembershipPaymentSummary>();
+  for (const p of payments) {
+    if (p.membership_id && !paymentByMembership.has(p.membership_id)) {
+      paymentByMembership.set(p.membership_id, p);
+    }
+  }
 
   return memberships
     .map((m) => {
       const student = studentMap.get(m.student_id);
       const discipline = disciplineMap.get(m.discipline_id);
+      const payment = paymentByMembership.get(m.id);
       const computed = computeMembershipStatus(
         {
           status: m.status,
@@ -72,6 +92,10 @@ export function enrichMemberships({
         isActive: computed.isActive,
         daysRemaining: computed.daysRemaining,
         daysOverdue: computed.daysOverdue,
+        paymentId: payment?.id ?? null,
+        paymentDate: payment?.payment_date ?? null,
+        paymentMethod: payment?.payment_method ?? null,
+        paymentAmount: payment ? Number(payment.amount) : null,
       };
     })
     .sort((a, b) => {

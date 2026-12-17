@@ -11,6 +11,7 @@ import { CancelMembershipModal } from '@/components/memberships/CancelMembership
 import { MembershipFormModal } from '@/components/memberships/MembershipFormModal';
 import { MembershipsCardList } from '@/components/memberships/MembershipsCardList';
 import { MembershipsTable } from '@/components/memberships/MembershipsTable';
+import { ReceiptModal } from '@/components/receipts/ReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
@@ -24,6 +25,7 @@ import {
   filterMemberships,
   type EnrichedMembership,
 } from '@/utils/membershipHelpers';
+import { buildReceiptNumber, type ReceiptData } from '@/utils/receipt';
 
 const STATUS_FILTERS: Array<{
   id: 'all' | MembershipDynamicStatus;
@@ -60,9 +62,31 @@ export function MembershipsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<EnrichedMembership | null>(null);
   const [cancelTarget, setCancelTarget] = useState<EnrichedMembership | null>(null);
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const currencySymbol = organization?.currency_symbol ?? 'S/';
+  const organizationName = organization?.name ?? 'NAK MUAY';
+
+  const buildReceiptFromItem = (item: EnrichedMembership): ReceiptData => ({
+    receiptNumber: buildReceiptNumber(item.paymentId ?? item.membership.id),
+    organizationName,
+    organizationPhone: organization?.contact_phone ?? null,
+    logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
+    studentName: item.studentName,
+    studentCode: item.studentCode,
+    studentPhoneE164: item.studentPhoneE164,
+    disciplineName: item.disciplineName,
+    startDate: item.membership.start_date,
+    endDate: item.membership.end_date,
+    durationMonths: item.membership.duration_months,
+    paymentDate: item.paymentDate ?? item.membership.enrolled_at,
+    paymentMethod: item.paymentMethod,
+    amount: item.paymentAmount ?? Number(item.membership.agreed_price),
+    currencySymbol,
+    notes: item.membership.notes,
+    isPaid: Boolean(item.paymentId),
+  });
 
   const filteredItems = useMemo(
     () =>
@@ -109,6 +133,30 @@ export function MembershipsPage() {
           ? `Membresía y pago registrados correctamente. Vence el ${formatDatePE(created.endDate)}.`
           : `Membresía registrada correctamente. Vence el ${formatDatePE(created.endDate)}.`,
       );
+
+      const student = students.find((s) => s.id === values.studentId);
+      const discipline = disciplines.find((d) => d.id === values.disciplineId);
+      if (student && discipline) {
+        setReceiptData({
+          receiptNumber: buildReceiptNumber(created.paymentId ?? created.membershipId),
+          organizationName,
+          organizationPhone: organization?.contact_phone ?? null,
+          logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
+          studentName: `${student.first_name} ${student.last_name}`.trim(),
+          studentCode: student.student_code,
+          studentPhoneE164: student.phone_e164,
+          disciplineName: discipline.name,
+          startDate: values.startDate,
+          endDate: created.endDate,
+          durationMonths: values.durationMonths,
+          paymentDate: values.recordPaymentNow ? values.paymentDate : values.enrolledAt,
+          paymentMethod: values.recordPaymentNow ? values.paymentMethod : null,
+          amount: values.agreedPrice,
+          currencySymbol,
+          notes: values.notes.trim() || null,
+          isPaid: Boolean(created.paymentId),
+        });
+      }
     }
   };
 
@@ -278,6 +326,7 @@ export function MembershipsPage() {
               setFormOpen(true);
             }}
             onCancel={(item) => setCancelTarget(item)}
+            onOpenReceipt={(item) => setReceiptData(buildReceiptFromItem(item))}
           />
           <MembershipsCardList
             items={filteredItems}
@@ -287,6 +336,7 @@ export function MembershipsPage() {
               setFormOpen(true);
             }}
             onCancel={(item) => setCancelTarget(item)}
+            onOpenReceipt={(item) => setReceiptData(buildReceiptFromItem(item))}
           />
         </>
       )}
@@ -309,6 +359,11 @@ export function MembershipsPage() {
         target={cancelTarget}
         onClose={() => setCancelTarget(null)}
         onConfirm={handleConfirmCancel}
+      />
+
+      <ReceiptModal
+        data={receiptData}
+        onClose={() => setReceiptData(null)}
       />
     </div>
   );

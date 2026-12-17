@@ -1,4 +1,4 @@
-import { Ban, Eye, Pencil } from 'lucide-react';
+import { Ban, Eye, FileText, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MembershipStatusBadge } from '@/components/ui/MembershipStatusBadge';
 import { formatCurrency } from '@/utils/currency';
@@ -10,6 +10,7 @@ interface MembershipsCardListProps {
   currencySymbol?: string;
   onEdit: (item: EnrichedMembership) => void;
   onCancel: (item: EnrichedMembership) => void;
+  onOpenReceipt: (item: EnrichedMembership) => void;
 }
 
 export function MembershipsCardList({
@@ -17,6 +18,7 @@ export function MembershipsCardList({
   currencySymbol = 'S/',
   onEdit,
   onCancel,
+  onOpenReceipt,
 }: MembershipsCardListProps) {
   return (
     <div className="md:hidden space-y-3">
@@ -70,7 +72,7 @@ export function MembershipsCardList({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
               <Link
                 to={`/alumnos/${membership.student_id}`}
                 className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-secondary py-2 text-xs font-medium text-text-primary"
@@ -80,6 +82,14 @@ export function MembershipsCardList({
               </Link>
               {!isCanceled && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenReceipt(item)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-brand-blue/35 bg-brand-blue/12 py-2 text-xs font-semibold text-tone-info cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    Boleta PDF
+                  </button>
                   <button
                     type="button"
                     onClick={() => onEdit(item)}

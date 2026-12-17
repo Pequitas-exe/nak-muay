@@ -48,6 +48,7 @@ export function useMemberships() {
           memberships: dataset.memberships,
           students: dataset.students,
           disciplines: dataset.disciplines,
+          payments: dataset.payments,
           todayLima: getTodayInLima(),
         }),
       );

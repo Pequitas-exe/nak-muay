@@ -13,14 +13,15 @@ import {
 import { AlertsCardList } from '@/components/alerts/AlertsCardList';
 import { AlertsTable } from '@/components/alerts/AlertsTable';
 import { WhatsAppPreviewModal } from '@/components/alerts/WhatsAppPreviewModal';
-import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
+import { MembershipFormModal } from '@/components/memberships/MembershipFormModal';
+import { ReceiptModal } from '@/components/receipts/ReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useExpirations } from '@/hooks/useExpirations';
-import type { PaymentFormValues } from '@/schemas/payment';
+import type { MembershipFormValues } from '@/schemas/membership';
 import { formatDatePE } from '@/utils/date';
 import {
   DEFAULT_WHATSAPP_TEMPLATE_EXPIRED,
@@ -29,6 +30,7 @@ import {
   type ExpirationAlertRow,
   type ExpirationTab,
 } from '@/utils/expirationAlerts';
+import { buildReceiptNumber, type ReceiptData } from '@/utils/receipt';
 
 const TABS: Array<{
   id: ExpirationTab;
@@ -66,6 +68,7 @@ export function ExpirationsPage() {
     message: string;
   } | null>(null);
   const [renewTarget, setRenewTarget] = useState<ExpirationAlertRow | null>(null);
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const organizationName = organization?.name ?? 'NAK MUAY';
@@ -88,13 +91,37 @@ export function ExpirationsPage() {
   );
 
   const handleConfirmRenewal = async (
-    values: PaymentFormValues,
+    values: MembershipFormValues,
     idempotencyKey: string,
   ) => {
     const res = await recordRenewal(values, idempotencyKey);
     setFeedback(
       `Renovación registrada correctamente. Nuevo vencimiento: ${formatDatePE(res.endDate)}.`,
     );
+
+    const student = students.find((s) => s.id === values.studentId);
+    const discipline = disciplines.find((d) => d.id === values.disciplineId);
+    if (student && discipline) {
+      setReceiptData({
+        receiptNumber: buildReceiptNumber(res.paymentId ?? res.membershipId),
+        organizationName,
+        organizationPhone: organization?.contact_phone ?? null,
+        logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
+        studentName: `${student.first_name} ${student.last_name}`.trim(),
+        studentCode: student.student_code,
+        studentPhoneE164: student.phone_e164,
+        disciplineName: discipline.name,
+        startDate: values.startDate,
+        endDate: res.endDate,
+        durationMonths: values.durationMonths,
+        paymentDate: values.recordPaymentNow ? values.paymentDate : values.enrolledAt,
+        paymentMethod: values.recordPaymentNow ? values.paymentMethod : null,
+        amount: values.agreedPrice,
+        currencySymbol,
+        notes: values.notes.trim() || null,
+        isPaid: Boolean(res.paymentId),
+      });
+    }
   };
 
   return (
@@ -299,7 +326,7 @@ export function ExpirationsPage() {
         onClose={() => setPreviewTarget(null)}
       />
 
-      <PaymentFormModal
+      <MembershipFormModal
         open={Boolean(renewTarget)}
         onClose={() => setRenewTarget(null)}
         onSubmit={handleConfirmRenewal}
@@ -309,6 +336,11 @@ export function ExpirationsPage() {
         defaultStudentId={renewTarget?.studentId}
         defaultDisciplineId={renewTarget?.disciplineId}
         currencySymbol={currencySymbol}
+      />
+
+      <ReceiptModal
+        data={receiptData}
+        onClose={() => setReceiptData(null)}
       />
     </div>
   );

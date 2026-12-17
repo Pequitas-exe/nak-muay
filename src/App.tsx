@@ -34,11 +34,6 @@ const ExpirationsPage = lazy(() =>
     default: m.ExpirationsPage,
   })),
 );
-const PaymentsPage = lazy(() =>
-  import('@/pages/Payments/PaymentsPage').then((m) => ({
-    default: m.PaymentsPage,
-  })),
-);
 const ReportsPage = lazy(() =>
   import('@/pages/Reports/ReportsPage').then((m) => ({
     default: m.ReportsPage,
@@ -74,7 +69,7 @@ export function App() {
                   <Route path="/alumnos/:id" element={<StudentDetailPage />} />
                   <Route path="/membresias" element={<MembershipsPage />} />
                   <Route path="/vencimientos" element={<ExpirationsPage />} />
-                  <Route path="/pagos" element={<PaymentsPage />} />
+                  <Route path="/pagos" element={<Navigate to="/membresias" replace />} />
                   <Route path="/reportes" element={<ReportsPage />} />
                   <Route path="/configuracion" element={<SettingsPage />} />
                 </Route>

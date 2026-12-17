@@ -3,14 +3,21 @@ import type { MembershipFormValues } from '@/schemas/membership';
 import type {
   Discipline,
   MembershipWithStatus,
+  Payment,
   Student,
 } from '@/types/domain';
 import { calculateMembershipEndDate } from '@/utils/date';
+
+export type MembershipLinkedPayment = Pick<
+  Payment,
+  'id' | 'membership_id' | 'payment_date' | 'payment_method' | 'amount'
+>;
 
 export interface MembershipsDataset {
   memberships: MembershipWithStatus[];
   students: Student[];
   disciplines: Discipline[];
+  payments: MembershipLinkedPayment[];
 }
 
 function assertSupabase() {
@@ -25,7 +32,7 @@ export async function fetchMembershipsDataset(
 ): Promise<MembershipsDataset> {
   const client = assertSupabase();
 
-  const [membershipsRes, studentsRes, disciplinesRes] = await Promise.all([
+  const [membershipsRes, studentsRes, disciplinesRes, paymentsRes] = await Promise.all([
     client
       .from('memberships_with_status')
       .select('*')
@@ -41,16 +48,23 @@ export async function fetchMembershipsDataset(
       .select('*')
       .eq('organization_id', organizationId)
       .order('sort_order', { ascending: true }),
+    client
+      .from('payments')
+      .select('id, membership_id, payment_date, payment_method, amount')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false }),
   ]);
 
   if (membershipsRes.error) throw new Error(membershipsRes.error.message);
   if (studentsRes.error) throw new Error(studentsRes.error.message);
   if (disciplinesRes.error) throw new Error(disciplinesRes.error.message);
+  if (paymentsRes.error) throw new Error(paymentsRes.error.message);
 
   return {
     memberships: membershipsRes.data ?? [],
     students: studentsRes.data ?? [],
     disciplines: disciplinesRes.data ?? [],
+    payments: (paymentsRes.data ?? []) as MembershipLinkedPayment[],
   };
 }
 

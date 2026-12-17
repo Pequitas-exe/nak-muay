@@ -1,4 +1,4 @@
-import { Ban, Eye, Pencil } from 'lucide-react';
+import { Ban, Eye, FileText, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MembershipStatusBadge } from '@/components/ui/MembershipStatusBadge';
 import { formatCurrency } from '@/utils/currency';
@@ -10,6 +10,7 @@ interface MembershipsTableProps {
   currencySymbol?: string;
   onEdit: (item: EnrichedMembership) => void;
   onCancel: (item: EnrichedMembership) => void;
+  onOpenReceipt: (item: EnrichedMembership) => void;
 }
 
 export function MembershipsTable({
@@ -17,6 +18,7 @@ export function MembershipsTable({
   currencySymbol = 'S/',
   onEdit,
   onCancel,
+  onOpenReceipt,
 }: MembershipsTableProps) {
   return (
     <div className="hidden md:block overflow-hidden rounded-2xl nm-card">
@@ -103,6 +105,15 @@ export function MembershipsTable({
                       </Link>
                       {!isCanceled && (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => onOpenReceipt(item)}
+                            title="Ver y descargar boleta PDF"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-blue/35 bg-brand-blue/12 px-2.5 text-xs font-semibold text-tone-info hover:bg-brand-blue/20 transition-colors cursor-pointer"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            Boleta
+                          </button>
                           <button
                             type="button"
                             onClick={() => onEdit(item)}

@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   BarChart3,
-  CreditCard,
   IdCard,
   LayoutDashboard,
   Settings,
@@ -41,7 +40,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Membresías',
     to: '/membresias',
     icon: IdCard,
-    keywords: ['matriculas', 'inscripciones', 'disciplinas', 'planes'],
+    keywords: ['matriculas', 'inscripciones', 'disciplinas', 'planes', 'pagos', 'cobros', 'yape', 'plin', 'boletas'],
   },
   {
     id: 'expirations',
@@ -50,14 +49,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/vencimientos',
     icon: AlertTriangle,
     keywords: ['alertas', 'por vencer', 'vencidos', 'whatsapp'],
-  },
-  {
-    id: 'payments',
-    label: 'Pagos',
-    shortLabel: 'Pagos',
-    to: '/pagos',
-    icon: CreditCard,
-    keywords: ['cobros', 'yape', 'plin', 'renovaciones', 'caja'],
   },
   {
     id: 'reports',
@@ -77,7 +68,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
-export const MOBILE_PRIMARY_NAV_IDS = ['dashboard', 'students', 'expirations', 'payments'] as const;
+export const MOBILE_PRIMARY_NAV_IDS = ['dashboard', 'students', 'memberships', 'expirations'] as const;
 
 export function getPageTitleByPath(pathname: string): string {
   const match = NAV_ITEMS.find((item) =>

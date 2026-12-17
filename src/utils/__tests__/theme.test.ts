@@ -8,17 +8,17 @@ import {
 } from '@/utils/theme';
 
 describe('theme helpers', () => {
-  it('interpreta valores válidos y usa modo oscuro por defecto', () => {
-    expect(parseThemeMode('light')).toBe('light');
+  it('interpreta valores válidos y usa modo Día (light) por defecto', () => {
     expect(parseThemeMode('dark')).toBe('dark');
-    expect(parseThemeMode(null)).toBe('dark');
-    expect(parseThemeMode(undefined)).toBe('dark');
-    expect(parseThemeMode('invalido')).toBe('dark');
+    expect(parseThemeMode('light')).toBe('light');
+    expect(parseThemeMode(null)).toBe('light');
+    expect(parseThemeMode(undefined)).toBe('light');
+    expect(parseThemeMode('invalido')).toBe('light');
   });
 
   it('alterna correctamente entre Día (light) y Noche (dark)', () => {
-    expect(getNextThemeMode('dark')).toBe('light');
     expect(getNextThemeMode('light')).toBe('dark');
+    expect(getNextThemeMode('dark')).toBe('light');
   });
 
   it('define colores válidos para theme-color en ambos modos y clave estable', () => {
@@ -27,7 +27,7 @@ describe('theme helpers', () => {
     expect(THEME_COLORS.light).toMatch(/^#[0-9A-Fa-f]{6}$/);
   });
 
-  it('devuelve modo dark de forma segura en entorno Node sin window', () => {
-    expect(readStoredTheme()).toBe('dark');
+  it('devuelve modo Día (light) de forma segura en entorno Node sin window', () => {
+    expect(readStoredTheme()).toBe('light');
   });
 });

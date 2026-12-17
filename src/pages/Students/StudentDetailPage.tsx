@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Calendar,
   CreditCard,
+  FileText,
   History,
   IdCard,
   Mail,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { MembershipFormModal } from '@/components/memberships/MembershipFormModal';
-import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
+import { ReceiptModal } from '@/components/receipts/ReceiptModal';
 import { StudentFormModal } from '@/components/students/StudentFormModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -34,14 +35,13 @@ import { MembershipStatusBadge } from '@/components/ui/MembershipStatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudentDetail } from '@/hooks/useStudentDetail';
 import type { MembershipFormValues } from '@/schemas/membership';
-import type { PaymentFormValues } from '@/schemas/payment';
 import { createMembership } from '@/services/membershipsService';
-import { recordPaymentAndMembership } from '@/services/paymentsService';
 import type { MembershipEvent, Payment } from '@/types/domain';
 import { formatCurrency } from '@/utils/currency';
 import { formatDatePE, getTodayInLima } from '@/utils/date';
 import { computeMembershipStatus } from '@/utils/membershipStatus';
 import { buildWhatsAppUrl } from '@/utils/phone';
+import { buildReceiptNumber, type ReceiptData } from '@/utils/receipt';
 import { getStudentInitials } from '@/utils/studentFilters';
 
 const PAYMENT_METHOD_LABELS: Record<Payment['payment_method'], string> = {
@@ -77,7 +77,7 @@ export function StudentDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [membershipModalOpen, setMembershipModalOpen] = useState(false);
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
 
@@ -137,22 +137,34 @@ export function StudentDetailPage() {
     idempotencyKey: string,
   ) => {
     if (!organization?.id) throw new Error('Academia no seleccionada');
-    await createMembership(
+    const created = await createMembership(
       organization.id,
       values,
       user?.id ?? null,
       idempotencyKey,
     );
     await refresh();
-  };
 
-  const handleRecordPaymentFromDetail = async (
-    values: PaymentFormValues,
-    idempotencyKey: string,
-  ) => {
-    if (!organization?.id) throw new Error('Academia no seleccionada');
-    await recordPaymentAndMembership(organization.id, values, idempotencyKey);
-    await refresh();
+    const disc = disciplineMap.get(values.disciplineId);
+    setReceiptData({
+      receiptNumber: buildReceiptNumber(created.paymentId ?? created.membershipId),
+      organizationName: organization.name,
+      organizationPhone: organization.contact_phone ?? null,
+      logoUrl: organization.logo_url ?? '/logo-nak-muay.jpg',
+      studentName: fullName,
+      studentCode: student.student_code,
+      studentPhoneE164: student.phone_e164,
+      disciplineName: disc?.name ?? 'Disciplina',
+      startDate: values.startDate,
+      endDate: created.endDate,
+      durationMonths: values.durationMonths,
+      paymentDate: values.recordPaymentNow ? values.paymentDate : values.enrolledAt,
+      paymentMethod: values.recordPaymentNow ? values.paymentMethod : null,
+      amount: values.agreedPrice,
+      currencySymbol,
+      notes: values.notes.trim() || null,
+      isPaid: Boolean(created.paymentId),
+    });
   };
 
   return (
@@ -288,6 +300,7 @@ export function StudentDetailPage() {
               <div className="space-y-3">
                 {memberships.map((m) => {
                   const disc = disciplineMap.get(m.discipline_id);
+                  const linkedPayment = payments.find((p) => p.membership_id === m.id);
                   const computed = computeMembershipStatus(
                     {
                       status: m.status,
@@ -323,6 +336,41 @@ export function StudentDetailPage() {
                         <p className="text-xs font-semibold text-text-primary">
                           {formatCurrency(Number(m.agreed_price), currencySymbol)}
                         </p>
+                        {computed.status !== 'canceled' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReceiptData({
+                                receiptNumber: buildReceiptNumber(
+                                  linkedPayment?.id ?? m.id,
+                                ),
+                                organizationName: organization?.name ?? 'NAK MUAY',
+                                organizationPhone: organization?.contact_phone ?? null,
+                                logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
+                                studentName: fullName,
+                                studentCode: student.student_code,
+                                studentPhoneE164: student.phone_e164,
+                                disciplineName: disc?.name ?? 'Disciplina',
+                                startDate: m.start_date,
+                                endDate: m.end_date,
+                                durationMonths: m.duration_months,
+                                paymentDate:
+                                  linkedPayment?.payment_date ?? m.enrolled_at,
+                                paymentMethod: linkedPayment?.payment_method ?? null,
+                                amount: linkedPayment
+                                  ? Number(linkedPayment.amount)
+                                  : Number(m.agreed_price),
+                                currencySymbol,
+                                notes: m.notes,
+                                isPaid: Boolean(linkedPayment),
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-brand-blue/35 bg-brand-blue/12 px-2 py-0.5 text-[11px] font-semibold text-tone-info hover:bg-brand-blue/20 transition-colors cursor-pointer"
+                          >
+                            <FileText className="h-3 w-3" />
+                            Boleta
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -336,28 +384,25 @@ export function StudentDetailPage() {
           <CardHeader>
             <div>
               <CardTitle>Historial de Pagos</CardTitle>
-              <CardDescription>Registros financieros históricos</CardDescription>
+              <CardDescription>
+                Cobros registrados al crear o renovar membresías
+              </CardDescription>
             </div>
-            <Button
-              size="sm"
-              onClick={() => setPaymentModalOpen(true)}
-              disabled={disciplines.length === 0}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Registrar pago
-            </Button>
           </CardHeader>
           <CardContent>
             {payments.length === 0 ? (
               <EmptyState
                 icon={CreditCard}
                 title="Sin pagos registrados"
-                description="Los pagos realizados por este alumno aparecerán aquí."
+                description="Los pagos registrados desde Membresías aparecerán aquí."
               />
             ) : (
               <div className="divide-y divide-border/70">
                 {payments.map((p) => {
                   const disc = disciplineMap.get(p.discipline_id);
+                  const linkedMembership = memberships.find(
+                    (m) => m.id === p.membership_id,
+                  );
                   return (
                     <div
                       key={p.id}
@@ -372,9 +417,40 @@ export function StudentDetailPage() {
                           {PAYMENT_METHOD_LABELS[p.payment_method]}
                         </p>
                       </div>
-                      <p className="text-sm font-bold text-success shrink-0">
-                        {formatCurrency(Number(p.amount), currencySymbol)}
-                      </p>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <p className="text-sm font-bold text-tone-success">
+                          {formatCurrency(Number(p.amount), currencySymbol)}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReceiptData({
+                              receiptNumber: buildReceiptNumber(p.id),
+                              organizationName: organization?.name ?? 'NAK MUAY',
+                              organizationPhone: organization?.contact_phone ?? null,
+                              logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
+                              studentName: fullName,
+                              studentCode: student.student_code,
+                              studentPhoneE164: student.phone_e164,
+                              disciplineName: disc?.name ?? 'Disciplina',
+                              startDate: linkedMembership?.start_date ?? p.payment_date,
+                              endDate: linkedMembership?.end_date ?? p.payment_date,
+                              durationMonths: linkedMembership?.duration_months ?? 1,
+                              paymentDate: p.payment_date,
+                              paymentMethod: p.payment_method,
+                              amount: Number(p.amount),
+                              currencySymbol,
+                              notes: p.notes ?? linkedMembership?.notes ?? null,
+                              isPaid: true,
+                            })
+                          }
+                          title="Descargar o enviar boleta PDF"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 text-[11px] font-medium text-text-primary hover:border-brand-blue/50 transition-colors cursor-pointer"
+                        >
+                          <FileText className="h-3 w-3 text-primary-red" />
+                          Boleta
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -437,15 +513,9 @@ export function StudentDetailPage() {
         currencySymbol={currencySymbol}
       />
 
-      <PaymentFormModal
-        open={paymentModalOpen}
-        onClose={() => setPaymentModalOpen(false)}
-        onSubmit={handleRecordPaymentFromDetail}
-        students={[student]}
-        disciplines={disciplines.filter((d) => d.is_active)}
-        existingMemberships={memberships}
-        defaultStudentId={student.id}
-        currencySymbol={currencySymbol}
+      <ReceiptModal
+        data={receiptData}
+        onClose={() => setReceiptData(null)}
       />
 
       <ConfirmDialog

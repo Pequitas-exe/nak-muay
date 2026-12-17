@@ -216,8 +216,13 @@ export function MembershipFormModal({
 
   const handleFormSubmit = async (values: MembershipFormValues) => {
     setSubmitError(null);
+    const derivedEnrolledAt = editingMembership
+      ? editingMembership.enrolled_at
+      : values.recordPaymentNow && isValidIsoDate(values.paymentDate)
+        ? values.paymentDate
+        : values.startDate;
     try {
-      await onSubmit(values, idempotencyKey);
+      await onSubmit({ ...values, enrolledAt: derivedEnrolledAt }, idempotencyKey);
       onClose();
     } catch (err) {
       setSubmitError(
@@ -298,7 +303,7 @@ export function MembershipFormModal({
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <label className="text-xs font-medium uppercase tracking-wider text-text-secondary">
-                Fecha de inicio (manual) *
+                Fecha de inicio de clases *
               </label>
               {suggestedRenewalDate && suggestedRenewalDate !== watchedStartDate && (
                 <button
@@ -405,41 +410,23 @@ export function MembershipFormModal({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
-              Precio acordado ({currencySymbol}) *
-            </label>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              placeholder="180.00"
-              {...register('agreedPrice', { valueAsNumber: true })}
-              className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
-            />
-            {errors.agreedPrice && (
-              <p className="mt-1 text-xs text-danger">
-                {errors.agreedPrice.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
-              Fecha de matrícula / inscripción *
-            </label>
-            <input
-              type="date"
-              {...register('enrolledAt')}
-              className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
-            />
-            {errors.enrolledAt && (
-              <p className="mt-1 text-xs text-danger">
-                {errors.enrolledAt.message}
-              </p>
-            )}
-          </div>
+        <div>
+          <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+            Precio acordado ({currencySymbol}) *
+          </label>
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            placeholder="180.00"
+            {...register('agreedPrice', { valueAsNumber: true })}
+            className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+          />
+          {errors.agreedPrice && (
+            <p className="mt-1 text-xs text-danger">
+              {errors.agreedPrice.message}
+            </p>
+          )}
         </div>
 
         {/* Opción de registrar pago inmediato en transacción atómica */}
