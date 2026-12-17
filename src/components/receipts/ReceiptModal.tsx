@@ -13,6 +13,7 @@ import { formatDatePE } from '@/utils/date';
 import { PAYMENT_METHOD_LABELS } from '@/utils/paymentHelpers';
 import {
   buildReceiptWhatsAppUrl,
+  formatAmountInWordsPE,
   formatStudentDocument,
   type ReceiptData,
 } from '@/utils/receipt';
@@ -51,7 +52,9 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
   const methodLabel =
     data.isPaid && data.paymentMethod
       ? PAYMENT_METHOD_LABELS[data.paymentMethod]
-      : 'Pendiente de cobro';
+      : 'Pendiente';
+  const totalFormatted = formatCurrency(data.amount, data.currencySymbol);
+  const amountInWords = formatAmountInWordsPE(data.amount);
 
   const handleDownloadPdf = async () => {
     setBusyAction('download');
@@ -59,7 +62,7 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
     setNotice(null);
     try {
       const { fileName } = await downloadReceiptPdf(data);
-      setNotice(`Boleta PDF descargada: ${fileName}`);
+      setNotice(`Nota de Venta PDF descargada: ${fileName}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo generar el PDF.');
     } finally {
@@ -74,7 +77,7 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
     try {
       const status = await shareReceiptPdfFile(data);
       if (status === 'shared') {
-        setNotice('Boleta PDF compartida.');
+        setNotice('Nota de Venta PDF compartida.');
       } else if (status === 'unsupported') {
         const { fileName } = await downloadReceiptPdf(data);
         setNotice(
@@ -97,7 +100,7 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
       const { fileName } = await downloadReceiptPdf(data);
       window.open(waUrl, '_blank', 'noopener,noreferrer');
       setNotice(
-        `Se descargó ${fileName} y se abrió WhatsApp con el comprobante listo (puedes adjuntar el PDF si deseas).`,
+        `Se descargó ${fileName} y se abrió WhatsApp con la Nota de Venta lista (puedes adjuntar el PDF si deseas).`,
       );
     } catch {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -110,136 +113,181 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
     <Modal
       open={Boolean(data)}
       onClose={onClose}
-      title="Boleta de Pago (PDF)"
-      description="Descarga la boleta electrónica interna en PDF o envíala por WhatsApp."
-      maxWidthClass="max-w-lg"
+      title="Nota de Venta (PDF)"
+      description="Descarga la Nota de Venta en formato formal PDF o envíala por WhatsApp."
+      maxWidthClass="max-w-xl"
     >
       <div className="space-y-4">
-        {/* Vista previa tipo ticket blanco limpio */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm">
+        {/* Vista previa formal tipo comprobante electrónico peruano */}
+        <div className="overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-sm">
           <div className="h-1.5 w-full nm-ring-accent" />
-          <div className="p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
-              <div className="flex items-center gap-3 min-w-0">
+          <div className="p-4 sm:p-5 space-y-3.5">
+            {/* Encabezado 2 columnas */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
                 <img
                   src={data.logoUrl || '/logo-nak-muay.jpg'}
                   alt={data.organizationName}
-                  width={44}
-                  height={44}
-                  className="h-11 w-11 rounded-full object-cover border border-slate-300 shrink-0"
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 rounded-full object-cover border border-slate-300 shrink-0"
                 />
                 <div className="min-w-0">
-                  <p className="font-display text-lg font-extrabold uppercase tracking-wide text-slate-900 truncate">
+                  <p className="font-display text-lg font-extrabold uppercase tracking-wide text-slate-900 leading-tight truncate">
                     {data.organizationName}
                   </p>
-                  {data.organizationRuc && (
-                    <p className="text-[11px] font-medium text-slate-600">
-                      RUC: {data.organizationRuc}
-                    </p>
-                  )}
-                  <p className="text-[11px] text-slate-500">
-                    {data.organizationAddress || 'Academia de Artes Marciales · Perú'}
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                    Academia de Artes Marciales
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-600 leading-snug">
+                    {data.organizationAddress || 'Lima, Perú'}
                   </p>
                   {data.organizationPhone && (
-                    <p className="text-[11px] text-slate-500">{data.organizationPhone}</p>
+                    <p className="text-[11px] text-slate-600">
+                      Tel: {data.organizationPhone}
+                    </p>
                   )}
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Boleta Interna
-                </p>
-                <p className="font-mono text-xs font-bold text-slate-900">
-                  {data.receiptNumber}
-                </p>
-                <span
-                  className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    data.isPaid
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {data.isPaid ? 'Pagado' : 'Pendiente'}
-                </span>
+              {/* Caja RUC / NOTA DE VENTA / Serie */}
+              <div className="shrink-0 sm:w-44 overflow-hidden rounded-lg border-2 border-slate-900 text-center">
+                <div className="px-2.5 py-1 text-[11px] font-bold text-slate-900 bg-white">
+                  {data.organizationRuc
+                    ? `R.U.C. ${data.organizationRuc}`
+                    : 'COMPROBANTE INTERNO'}
+                </div>
+                <div className="bg-slate-900 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+                  NOTA DE VENTA
+                </div>
+                <div className="px-2.5 py-1 font-mono text-xs font-bold text-slate-900 bg-white">
+                  N° {data.receiptNumber}
+                </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
-                Alumno
-              </p>
-              <p className="text-sm font-bold text-slate-900">{data.studentName}</p>
-              <p className="text-slate-600">
-                {docText && (
-                  <>
-                    <span className="font-semibold text-slate-800">{docText}</span> ·{' '}
-                  </>
-                )}
-                Código: <span className="font-mono font-medium">{data.studentCode}</span> ·
-                WhatsApp: <span className="font-mono">{data.studentPhoneE164 || '—'}</span>
-              </p>
+            {/* Cuadro formal de datos en 2 columnas */}
+            <div className="grid sm:grid-cols-12 rounded-lg border border-slate-300 bg-slate-50 text-xs overflow-hidden">
+              <div className="sm:col-span-7 p-3 space-y-1 border-b sm:border-b-0 sm:border-r border-slate-300">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Señor(es)
+                </p>
+                <p className="text-sm font-bold text-slate-900">{data.studentName}</p>
+                <p className="text-slate-700">
+                  {docText || 'Documento: No registrado'}
+                </p>
+                <p className="text-[11px] text-slate-600 font-mono">
+                  Cód: {data.studentCode} · WSP: {data.studentPhoneE164 || '—'}
+                </p>
+              </div>
+
+              <div className="sm:col-span-5 p-3 space-y-1 text-[11px]">
+                <div className="flex justify-between gap-2">
+                  <span className="font-semibold text-slate-600">Fecha pago:</span>
+                  <span className="font-mono text-slate-900">
+                    {formatDatePE(data.paymentDate)}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="font-semibold text-slate-600">Moneda:</span>
+                  <span className="text-slate-900">SOLES (PEN)</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="font-semibold text-slate-600">Forma pago:</span>
+                  <span className="text-slate-900 text-right">
+                    {methodLabel}
+                    {data.operationNumber?.trim()
+                      ? ` (Op. ${data.operationNumber.trim()})`
+                      : ''}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="font-semibold text-slate-600">Estado:</span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      data.isPaid
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {data.isPaid ? 'Pagado' : 'Pendiente'}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 overflow-hidden text-xs">
-              <div className="grid grid-cols-12 bg-slate-100 px-3 py-2 font-bold uppercase tracking-wider text-[10px] text-slate-600">
-                <span className="col-span-6">Disciplina y Vigencia</span>
-                <span className="col-span-3 text-center">Duración</span>
-                <span className="col-span-3 text-right">Importe</span>
+            {/* Tabla formal */}
+            <div className="rounded-lg border border-slate-300 overflow-hidden text-xs">
+              <div className="grid grid-cols-12 bg-slate-800 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-white">
+                <span className="col-span-2 text-center">Cant.</span>
+                <span className="col-span-6">Descripción</span>
+                <span className="col-span-2 text-right">P. Unit.</span>
+                <span className="col-span-2 text-right">Importe</span>
               </div>
               <div className="grid grid-cols-12 items-center px-3 py-3 bg-white">
+                <span className="col-span-2 text-center font-bold text-slate-900">
+                  1
+                </span>
                 <div className="col-span-6 pr-2">
-                  <p className="font-bold text-slate-900">{data.disciplineName}</p>
+                  <p className="font-bold text-slate-900 uppercase">
+                    Membresía {data.disciplineName} ({durationLabel})
+                  </p>
                   <p className="text-[11px] text-slate-600 nm-tabular">
-                    {formatDatePE(data.startDate)} → {formatDatePE(data.endDate)}
+                    Inicio: {formatDatePE(data.startDate)} | Vence:{' '}
+                    {formatDatePE(data.endDate)}
                   </p>
                 </div>
-                <span className="col-span-3 text-center font-medium text-slate-700">
-                  {durationLabel}
+                <span className="col-span-2 text-right font-mono text-slate-700 nm-tabular">
+                  {totalFormatted}
                 </span>
-                <span className="col-span-3 text-right font-mono font-bold text-slate-900 nm-tabular">
-                  {formatCurrency(data.amount, data.currencySymbol)}
+                <span className="col-span-2 text-right font-mono font-bold text-slate-900 nm-tabular">
+                  {totalFormatted}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
-              <div className="space-y-0.5 text-slate-600">
-                <p>
-                  <span className="font-semibold text-slate-800">Fecha de pago:</span>{' '}
-                  {formatDatePE(data.paymentDate)}
+            {/* Totales e Importe en letras */}
+            <div className="grid sm:grid-cols-12 gap-3 items-stretch">
+              <div className="sm:col-span-7 rounded-lg border border-slate-300 bg-slate-50 p-2.5 flex flex-col justify-center">
+                <p className="text-[9px] font-bold uppercase tracking-wider text-blue-700">
+                  Importe en letras
                 </p>
-                <p>
-                  <span className="font-semibold text-slate-800">Método:</span>{' '}
-                  {methodLabel}
+                <p className="mt-0.5 text-[11px] font-bold text-slate-900">
+                  {amountInWords}
                 </p>
-                {data.operationNumber?.trim() && (
-                  <p>
-                    <span className="font-semibold text-slate-800">N° Operación:</span>{' '}
-                    <span className="font-mono">{data.operationNumber.trim()}</span>
-                  </p>
-                )}
               </div>
-              <div className="rounded-xl bg-red-600 px-3.5 py-2 text-right text-white">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-red-100">
-                  Total
-                </p>
-                <p className="font-mono text-base font-extrabold nm-tabular">
-                  {formatCurrency(data.amount, data.currencySymbol)}
-                </p>
+
+              <div className="sm:col-span-5 overflow-hidden rounded-lg border border-slate-300">
+                <div className="flex items-center justify-between bg-white px-3 py-1.5 text-[11px] text-slate-600">
+                  <span>Subtotal</span>
+                  <span className="font-mono font-medium text-slate-900">
+                    {totalFormatted}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between bg-slate-900 border-l-4 border-red-600 px-3 py-2 text-white">
+                  <span className="text-xs font-bold uppercase">Total</span>
+                  <span className="font-mono text-sm font-extrabold nm-tabular">
+                    {totalFormatted}
+                  </span>
+                </div>
               </div>
             </div>
 
             {data.notes?.trim() && (
               <p className="text-[11px] text-slate-600">
-                <span className="font-semibold text-slate-800">Nota:</span>{' '}
+                <span className="font-semibold text-slate-800">Observaciones:</span>{' '}
                 {data.notes.trim()}
               </p>
             )}
 
-            <p className="border-t border-slate-200 pt-2.5 text-center text-[10px] text-slate-500">
-              Comprobante interno de pago — No válido como comprobante tributario SUNAT.
-            </p>
+            <div className="border-t border-slate-200 pt-2.5 text-center space-y-0.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                Documento interno de control — Nota de Venta
+              </p>
+              <p className="text-[10px] text-slate-500">
+                No válido para crédito fiscal ni como comprobante tributario SUNAT.
+              </p>
+            </div>
           </div>
         </div>
 

@@ -395,7 +395,7 @@ export function SettingsPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
-                    Dirección de la sede (aparece en Boleta PDF)
+                    Dirección de la sede (aparece en Nota de Venta PDF)
                   </label>
                   <input
                     type="text"

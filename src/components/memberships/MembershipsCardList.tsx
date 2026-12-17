@@ -88,7 +88,7 @@ export function MembershipsCardList({
                     className="flex items-center justify-center gap-1.5 rounded-xl border border-brand-blue/35 bg-brand-blue/12 py-2 text-xs font-semibold text-tone-info cursor-pointer"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    Boleta PDF
+                    Nota de venta
                   </button>
                   <button
                     type="button"

@@ -66,7 +66,7 @@ export function ReportsPage() {
     downloadCsvFile(
       `nak-muay-reporte-pagos-${todayLima}.csv`,
       [
-        'N° Boleta',
+        'N° Nota de Venta',
         'Fecha pago',
         'Código',
         'Alumno',

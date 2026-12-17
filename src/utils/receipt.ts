@@ -31,7 +31,7 @@ export interface ReceiptData {
 
 export function buildReceiptNumber(sourceId: string): string {
   const clean = sourceId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
-  return `BOL-${clean || '00000001'}`;
+  return `NV-${clean || '00000001'}`;
 }
 
 export function formatStudentDocument(
@@ -49,6 +49,140 @@ export function formatStudentDocument(
   return `${label}: ${cleanNumber}`;
 }
 
+const UNITS = [
+  '',
+  'UNO',
+  'DOS',
+  'TRES',
+  'CUATRO',
+  'CINCO',
+  'SEIS',
+  'SIETE',
+  'OCHO',
+  'NUEVE',
+];
+
+const TEENS = [
+  'DIEZ',
+  'ONCE',
+  'DOCE',
+  'TRECE',
+  'CATORCE',
+  'QUINCE',
+  'DIECISÉIS',
+  'DIECISIETE',
+  'DIECIOCHO',
+  'DIECINUEVE',
+];
+
+const TWENTIES = [
+  'VEINTE',
+  'VEINTIUNO',
+  'VEINTIDÓS',
+  'VEINTITRÉS',
+  'VEINTICUATRO',
+  'VEINTICINCO',
+  'VEINTISÉIS',
+  'VEINTISIETE',
+  'VEINTIOCHO',
+  'VEINTINUEVE',
+];
+
+const TENS = [
+  '',
+  '',
+  '',
+  'TREINTA',
+  'CUARENTA',
+  'CINCUENTA',
+  'SESENTA',
+  'SETENTA',
+  'OCHENTA',
+  'NOVENTA',
+];
+
+const HUNDREDS = [
+  '',
+  'CIENTO',
+  'DOSCIENTOS',
+  'TRESCIENTOS',
+  'CUATROCIENTOS',
+  'QUINIENTOS',
+  'SEISCIENTOS',
+  'SETECIENTOS',
+  'OCHOCIENTOS',
+  'NOVECIENTOS',
+];
+
+function convertUnder1000(n: number, apocopateOne = false): string {
+  if (n === 0) return '';
+  if (n === 100) return 'CIEN';
+
+  const hundreds = Math.floor(n / 100);
+  const remainder = n % 100;
+  const parts: string[] = [];
+
+  if (hundreds > 0) {
+    parts.push(HUNDREDS[hundreds]);
+  }
+
+  if (remainder > 0) {
+    if (remainder < 10) {
+      parts.push(apocopateOne && remainder === 1 ? 'UN' : UNITS[remainder]);
+    } else if (remainder < 20) {
+      parts.push(TEENS[remainder - 10]);
+    } else if (remainder < 30) {
+      parts.push(apocopateOne && remainder === 21 ? 'VEINTIÚN' : TWENTIES[remainder - 20]);
+    } else {
+      const ten = Math.floor(remainder / 10);
+      const unit = remainder % 10;
+      if (unit === 0) {
+        parts.push(TENS[ten]);
+      } else {
+        const unitWord = apocopateOne && unit === 1 ? 'UN' : UNITS[unit];
+        parts.push(`${TENS[ten]} Y ${unitWord}`);
+      }
+    }
+  }
+
+  return parts.join(' ');
+}
+
+export function formatAmountInWordsPE(
+  amount: number,
+  currencyName = 'SOLES',
+): string {
+  const safeAmount = Number.isFinite(amount) && amount >= 0 ? amount : 0;
+  const totalCents = Math.round(safeAmount * 100);
+  const integerPart = Math.floor(totalCents / 100);
+  const cents = String(totalCents % 100).padStart(2, '0');
+
+  let words: string;
+  if (integerPart === 0) {
+    words = 'CERO';
+  } else if (integerPart > 999999) {
+    words = String(integerPart);
+  } else {
+    const thousands = Math.floor(integerPart / 1000);
+    const rest = integerPart % 1000;
+    const chunks: string[] = [];
+
+    if (thousands === 1) {
+      chunks.push('MIL');
+    } else if (thousands > 1) {
+      chunks.push(`${convertUnder1000(thousands, true)} MIL`);
+    }
+
+    if (rest > 0) {
+      chunks.push(convertUnder1000(rest, false));
+    }
+
+    words = chunks.join(' ');
+  }
+
+  return `SON: ${words} CON ${cents}/100 ${currencyName}`;
+}
+
 export function buildReceiptFileName(data: ReceiptData): string {
   const slugify = (text: string) =>
     text
@@ -60,7 +194,7 @@ export function buildReceiptFileName(data: ReceiptData): string {
   const org = slugify(data.organizationName) || 'NAK-MUAY';
   const code = slugify(data.studentCode) || slugify(data.studentName) || 'ALUMNO';
   const date = slugify(data.paymentDate) || 'hoy';
-  return `Boleta-${org}-${code}-${date}.pdf`;
+  return `NotaDeVenta-${org}-${code}-${date}.pdf`;
 }
 
 export function buildReceiptWhatsAppMessage(data: ReceiptData): string {
@@ -78,9 +212,9 @@ export function buildReceiptWhatsAppMessage(data: ReceiptData): string {
   );
 
   const lines = [
-    `Hola ${firstName} 👋, te enviamos tu boleta de ${data.organizationName} 🥊`,
+    `Hola ${firstName} 👋, te enviamos tu Nota de Venta de ${data.organizationName} 🥊`,
     '',
-    `🧾 *Boleta:* ${data.receiptNumber}`,
+    `🧾 *Nota de Venta:* ${data.receiptNumber}`,
     `👤 *Alumno:* ${data.studentName} (${data.studentCode})`,
   ];
 
@@ -110,7 +244,7 @@ export function buildReceiptWhatsAppMessage(data: ReceiptData): string {
 
   lines.push(
     '',
-    '_Comprobante interno de pago — No válido como comprobante tributario SUNAT._',
+    '_Documento interno de control — NOTA DE VENTA (No válido como comprobante tributario SUNAT)._',
     `¡Gracias por entrenar en ${data.organizationName}!`,
   );
 

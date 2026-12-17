@@ -4,6 +4,7 @@ import { PAYMENT_METHOD_LABELS } from '@/utils/paymentHelpers';
 import {
   buildReceiptFileName,
   buildReceiptWhatsAppMessage,
+  formatAmountInWordsPE,
   formatStudentDocument,
   type ReceiptData,
 } from '@/utils/receipt';
@@ -40,82 +41,178 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
 
   const pageWidth = doc.internal.pageSize.getWidth(); // 148 mm
   const pageHeight = doc.internal.pageSize.getHeight(); // 210 mm
-  const margin = 12;
-  const contentWidth = pageWidth - margin * 2;
+  const margin = 10;
+  const contentWidth = pageWidth - margin * 2; // 128 mm
 
   // Fondo blanco limpio
   doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, pageWidth, pageHeight, 'F');
 
-  // Franja superior bicolor (Azul cobalto + Rojo carmesí)
+  // Franja superior bicolor institucional
   doc.setFillColor(29, 78, 216);
-  doc.rect(0, 0, pageWidth / 2, 3, 'F');
+  doc.rect(0, 0, pageWidth / 2, 2.5, 'F');
   doc.setFillColor(220, 38, 38);
-  doc.rect(pageWidth / 2, 0, pageWidth / 2, 3, 'F');
+  doc.rect(pageWidth / 2, 0, pageWidth / 2, 2.5, 'F');
 
-  // Cabecera: Logo + Datos Academia + Recuadro Nro Boleta
+  // Bloque derecho: Recuadro formal tipo comprobante electrónico peruano
+  const boxW = 49;
+  const boxX = pageWidth - margin - boxW;
+  const boxY = 8;
+  const boxH = 24;
+
+  // Doble borde formal
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.45);
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(boxX, boxY, boxW, boxH, 1.5, 1.5, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(15, 23, 42);
+  const topBoxText = data.organizationRuc?.trim()
+    ? `R.U.C. ${data.organizationRuc.trim()}`
+    : 'COMPROBANTE INTERNO';
+  doc.text(topBoxText, boxX + boxW / 2, boxY + 5, { align: 'center' });
+
+  // Banda oscura NOTA DE VENTA
+  doc.setFillColor(15, 23, 42);
+  doc.rect(boxX, boxY + 7.2, boxW, 7.6, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('NOTA DE VENTA', boxX + boxW / 2, boxY + 12.2, { align: 'center' });
+
+  // Correlativo NV01-XXXXXX
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`N° ${data.receiptNumber}`, boxX + boxW / 2, boxY + 20.5, {
+    align: 'center',
+  });
+
+  // Bloque izquierdo: Logo + Datos de la Academia
   const logoSource = data.logoUrl || '/logo-nak-muay.jpg';
   const loadedLogo = await loadImageAsDataUrl(logoSource);
 
   let headerTextX = margin;
   if (loadedLogo) {
     try {
-      doc.addImage(loadedLogo.dataUrl, loadedLogo.format, margin, 10, 16, 16);
-      headerTextX = margin + 19.5;
+      doc.addImage(loadedLogo.dataUrl, loadedLogo.format, margin, 8.5, 17, 17);
+      headerTextX = margin + 20;
     } catch {
       headerTextX = margin;
     }
   }
 
-  const boxW = 42;
-  const boxX = pageWidth - margin - boxW;
-  const maxHeaderTextW = Math.max(boxX - headerTextX - 4, 40);
+  const maxHeaderTextW = Math.max(boxX - headerTextX - 4, 38);
 
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13.5);
-  doc.text((data.organizationName || 'NAK MUAY').toUpperCase(), headerTextX, 14.5);
+  doc.setFontSize(12.5);
+  doc.text((data.organizationName || 'NAK MUAY').toUpperCase(), headerTextX, 12.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(29, 78, 216);
+  doc.text('ACADEMIA DE ARTES MARCIALES', headerTextX, 16.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.4);
   doc.setTextColor(71, 85, 105);
 
-  let metaY = 18.8;
-  if (data.organizationRuc?.trim()) {
-    doc.text(`RUC: ${data.organizationRuc.trim()}`, headerTextX, metaY);
-    metaY += 3.8;
-  }
+  let metaY = 20.4;
   if (data.organizationAddress?.trim()) {
     const addrLines = doc.splitTextToSize(
       data.organizationAddress.trim(),
       maxHeaderTextW,
     ) as string[];
     doc.text(addrLines.slice(0, 2), headerTextX, metaY);
-    metaY += Math.min(addrLines.length, 2) * 3.6 + 0.4;
-  } else {
-    doc.text('Academia de Artes Marciales · Perú', headerTextX, metaY);
-    metaY += 3.8;
+    metaY += Math.min(addrLines.length, 2) * 3.4 + 0.5;
   }
   if (data.organizationPhone?.trim()) {
     doc.text(`Tel: ${data.organizationPhone.trim()}`, headerTextX, metaY);
-    metaY += 3.8;
+    metaY += 3.5;
   }
 
-  // Caja derecha de boleta
-  doc.setDrawColor(213, 222, 236);
+  // Cuadro formal de datos del cliente y emisión (2 columnas)
+  const gridY = Math.max(36, metaY + 3);
+  const gridH = 29;
+  const colSplitX = margin + 74;
+
+  doc.setLineWidth(0.25);
+  doc.setDrawColor(203, 213, 225);
   doc.setFillColor(248, 250, 252);
-  doc.roundedRect(boxX, 9.5, boxW, 20, 2, 2, 'FD');
+  doc.roundedRect(margin, gridY, contentWidth, gridH, 1.5, 1.5, 'FD');
+  doc.line(colSplitX, gridY, colSplitX, gridY + gridH);
+
+  // Columna izquierda: Alumno
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.8);
+  doc.setTextColor(71, 85, 105);
+  doc.text('SEÑOR(ES):', margin + 3, gridY + 5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('BOLETA DE PAGO', boxX + boxW / 2, 14, { align: 'center' });
-
-  doc.setFontSize(9.5);
+  doc.setFontSize(8.8);
   doc.setTextColor(15, 23, 42);
-  doc.text(data.receiptNumber, boxX + boxW / 2, 19.5, { align: 'center' });
+  const studentLines = doc.splitTextToSize(data.studentName, 68) as string[];
+  doc.text(studentLines.slice(0, 2), margin + 3, gridY + 9.5);
 
-  // Estado PAGADO / PENDIENTE
+  const docText = formatStudentDocument(
+    data.studentDocumentType,
+    data.studentDocumentNumber,
+  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.6);
+  doc.setTextColor(51, 65, 85);
+  doc.text(
+    docText || 'Documento: No registrado',
+    margin + 3,
+    gridY + 18.8,
+  );
+  doc.text(
+    `Cód: ${data.studentCode}  ·  WSP: ${data.studentPhoneE164 || '—'}`,
+    margin + 3,
+    gridY + 23.6,
+  );
+
+  // Columna derecha: Detalles de emisión y pago
+  const rightX = colSplitX + 3;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.3);
+  doc.setTextColor(51, 65, 85);
+  doc.text('FECHA DE PAGO:', rightX, gridY + 5.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(15, 23, 42);
+  doc.text(formatDatePE(data.paymentDate), rightX + 24, gridY + 5.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(51, 65, 85);
+  doc.text('MONEDA:', rightX, gridY + 10.8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(15, 23, 42);
+  doc.text('SOLES (PEN)', rightX + 24, gridY + 10.8);
+
+  const methodLabel =
+    data.isPaid && data.paymentMethod
+      ? PAYMENT_METHOD_LABELS[data.paymentMethod]
+      : 'Pendiente';
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(51, 65, 85);
+  doc.text('FORMA PAGO:', rightX, gridY + 16.1);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(15, 23, 42);
+  doc.text(
+    data.operationNumber?.trim()
+      ? `${methodLabel} (Op. ${data.operationNumber.trim()})`
+      : methodLabel,
+    rightX + 24,
+    gridY + 16.1,
+  );
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(51, 65, 85);
+  doc.text('ESTADO:', rightX, gridY + 22.5);
+
   if (data.isPaid) {
     doc.setFillColor(220, 252, 231);
     doc.setTextColor(4, 120, 87);
@@ -123,169 +220,153 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
     doc.setFillColor(254, 243, 199);
     doc.setTextColor(180, 83, 9);
   }
-  doc.roundedRect(boxX + 6, 22.2, boxW - 12, 5.2, 1.5, 1.5, 'F');
-  doc.setFontSize(7.5);
-  doc.text(data.isPaid ? 'PAGADO' : 'PENDIENTE', boxX + boxW / 2, 25.8, {
+  doc.roundedRect(rightX + 24, gridY + 18.8, 22, 5.2, 1, 1, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.text(data.isPaid ? 'PAGADO' : 'PENDIENTE', rightX + 35, gridY + 22.4, {
     align: 'center',
   });
 
-  // Separador dinámico debajo de la cabecera
-  const dividerY = Math.max(35, metaY + 2);
-  doc.setDrawColor(213, 222, 236);
-  doc.line(margin, dividerY, pageWidth - margin, dividerY);
-
-  // Bloque Datos del Alumno
-  let y = dividerY + 5.5;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(213, 222, 236);
-  doc.roundedRect(margin, y, contentWidth, 24, 2.5, 2.5, 'FD');
+  // Tabla formal de ítems
+  let y = gridY + gridH + 5;
+  doc.setFillColor(30, 41, 59);
+  doc.rect(margin, y, contentWidth, 7.5, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(29, 78, 216);
-  doc.text('DATOS DEL ALUMNO', margin + 4, y + 5.5);
+  doc.setFontSize(7.2);
+  doc.setTextColor(255, 255, 255);
+  doc.text('CANT.', margin + 7, y + 5, { align: 'center' });
+  doc.text('DESCRIPCIÓN', margin + 16, y + 5);
+  doc.text('P. UNIT.', margin + 98, y + 5, { align: 'right' });
+  doc.text('IMPORTE', pageWidth - margin - 3, y + 5, { align: 'right' });
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text(data.studentName, margin + 4, y + 11.5);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.3);
-  doc.setTextColor(71, 85, 105);
-
-  const docText = formatStudentDocument(
-    data.studentDocumentType,
-    data.studentDocumentNumber,
-  );
-  doc.text(
-    docText ? `${docText}  ·  Código: ${data.studentCode}` : `Código: ${data.studentCode}`,
-    margin + 4,
-    y + 17,
-  );
-  doc.text(
-    `WhatsApp: ${data.studentPhoneE164 || 'No registrado'}`,
-    margin + 4,
-    y + 21.3,
-  );
-
-  // Detalle de Membresía
-  y += 31;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text('DETALLE DE MEMBRESÍA', margin, y);
-
-  y += 3;
-  doc.setFillColor(241, 245, 249);
-  doc.setDrawColor(213, 222, 236);
-  doc.rect(margin, y, contentWidth, 8, 'FD');
-
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('DISCIPLINA / VIGENCIA', margin + 3.5, y + 5.2);
-  doc.text('DURACIÓN', margin + 81, y + 5.2, { align: 'center' });
-  doc.text('IMPORTE', pageWidth - margin - 3.5, y + 5.2, { align: 'right' });
-
-  y += 8;
+  y += 7.5;
+  const rowH = 19.5;
   doc.setFillColor(255, 255, 255);
-  doc.rect(margin, y, contentWidth, 18, 'FD');
+  doc.setDrawColor(203, 213, 225);
+  doc.rect(margin, y, contentWidth, rowH, 'FD');
+
+  // Líneas verticales sutiles de tabla
+  doc.line(margin + 14, y, margin + 14, y + rowH);
+  doc.line(margin + 78, y, margin + 78, y + rowH);
+  doc.line(margin + 102, y, margin + 102, y + rowH);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text(data.disciplineName, margin + 3.5, y + 6.5);
-
-  doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    `Inicio: ${formatDatePE(data.startDate)}  ->  Vence: ${formatDatePE(data.endDate)}`,
-    margin + 3.5,
-    y + 12.5,
-  );
+  doc.setTextColor(15, 23, 42);
+  doc.text('1', margin + 7, y + 10.5, { align: 'center' });
 
   const durationText =
     data.durationMonths === 1 ? '1 mes' : `${data.durationMonths} meses`;
-  doc.setTextColor(15, 23, 42);
-  doc.text(durationText, margin + 81, y + 9.5, { align: 'center' });
-
-  const totalText = formatCurrency(data.amount, data.currencySymbol);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text(totalText, pageWidth - margin - 3.5, y + 9.5, { align: 'right' });
-
-  // Resumen de Pago + Total destacado
-  y += 24;
-  const hasOperation = Boolean(data.operationNumber?.trim());
-  const infoH = hasOperation ? 23 : 20;
-  const infoW = contentWidth - 46;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(213, 222, 236);
-  doc.roundedRect(margin, y, infoW, infoH, 2, 2, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('INFORMACIÓN DE PAGO', margin + 3.5, y + 5.2);
+  doc.setFontSize(8.6);
+  doc.text(
+    `MEMBRESÍA ${data.disciplineName.toUpperCase()} (${durationText})`,
+    margin + 16,
+    y + 6.8,
+  );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.3);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Fecha de pago: ${formatDatePE(data.paymentDate)}`, margin + 3.5, y + 10.8);
-  const methodLabel =
-    data.isPaid && data.paymentMethod
-      ? PAYMENT_METHOD_LABELS[data.paymentMethod]
-      : 'Pendiente de cobro';
-  doc.text(`Método: ${methodLabel}`, margin + 3.5, y + 15.6);
-  if (hasOperation) {
-    doc.text(
-      `N° Operación: ${data.operationNumber!.trim()}`,
-      margin + 3.5,
-      y + 20.4,
-    );
-  }
+  doc.setFontSize(7.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    `Inicio: ${formatDatePE(data.startDate)}   |   Vence: ${formatDatePE(data.endDate)}`,
+    margin + 16,
+    y + 12.2,
+  );
+  doc.text(`Alumno: ${data.studentCode}`, margin + 16, y + 16.5);
 
-  const totalBoxX = margin + infoW + 4;
-  const totalBoxW = 42;
-  doc.setFillColor(220, 38, 38);
-  doc.roundedRect(totalBoxX, y, totalBoxW, infoH, 2, 2, 'F');
+  const totalText = formatCurrency(data.amount, data.currencySymbol);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(totalText, margin + 100, y + 10.5, { align: 'right' });
+  doc.setFont('helvetica', 'bold');
+  doc.text(totalText, pageWidth - margin - 3, y + 10.5, { align: 'right' });
+
+  // Sección de Totales + Monto en letras
+  y += rowH + 5;
+  const leftTotW = 75;
+  const rightTotX = margin + leftTotW + 4;
+  const rightTotW = contentWidth - leftTotW - 4;
+
+  // Caja Importe en letras
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, leftTotW, 17, 1.5, 1.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(254, 226, 226);
-  doc.text('TOTAL', totalBoxX + totalBoxW / 2, y + 6.5, { align: 'center' });
+  doc.setFontSize(6.8);
+  doc.setTextColor(29, 78, 216);
+  doc.text('IMPORTE EN LETRAS', margin + 3, y + 4.8);
 
-  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.4);
+  doc.setTextColor(15, 23, 42);
+  const wordsLines = doc.splitTextToSize(
+    formatAmountInWordsPE(data.amount),
+    leftTotW - 6,
+  ) as string[];
+  doc.text(wordsLines.slice(0, 2), margin + 3, y + 9.8);
+
+  // Caja Totales derecha
+  doc.setFillColor(255, 255, 255);
+  doc.rect(rightTotX, y, rightTotW, 7, 'FD');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('SUBTOTAL', rightTotX + 3, y + 4.8);
+  doc.setTextColor(15, 23, 42);
+  doc.text(totalText, rightTotX + rightTotW - 3, y + 4.8, { align: 'right' });
+
+  doc.setFillColor(15, 23, 42);
+  doc.rect(rightTotX, y + 7, rightTotW, 10, 'F');
+  doc.setFillColor(220, 38, 38);
+  doc.rect(rightTotX, y + 7, 2, 10, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(226, 232, 240);
+  doc.text('TOTAL', rightTotX + 5, y + 13.4);
+  doc.setFontSize(10.5);
   doc.setTextColor(255, 255, 255);
-  doc.text(totalText, totalBoxX + totalBoxW / 2, y + 14.5, { align: 'center' });
+  doc.text(totalText, rightTotX + rightTotW - 3, y + 13.6, { align: 'right' });
 
   // Observaciones opcionales
   if (data.notes?.trim()) {
-    y += infoH + 5;
+    y += 22;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.2);
     doc.setTextColor(71, 85, 105);
-    doc.text('OBSERVACIONES', margin, y);
+    doc.text('OBSERVACIONES:', margin, y);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
+    doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
     const wrapped = doc.splitTextToSize(data.notes.trim(), contentWidth);
-    doc.text(wrapped.slice(0, 3), margin, y + 4.5);
+    doc.text(wrapped.slice(0, 3), margin, y + 4.2);
   }
 
-  // Pie de página
-  doc.setDrawColor(213, 222, 236);
-  doc.line(margin, pageHeight - 20, pageWidth - margin, pageHeight - 20);
+  // Pie de página formal
+  doc.setDrawColor(203, 213, 225);
+  doc.line(margin, pageHeight - 22, pageWidth - margin, pageHeight - 22);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.3);
+  doc.setTextColor(51, 65, 85);
+  doc.text(
+    'DOCUMENTO INTERNO DE CONTROL — NOTA DE VENTA',
+    pageWidth / 2,
+    pageHeight - 17,
+    { align: 'center' },
+  );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    'Comprobante interno de pago — No válido como comprobante tributario SUNAT.',
+    'No válido para crédito fiscal ni como comprobante tributario SUNAT.',
     pageWidth / 2,
-    pageHeight - 14.5,
+    pageHeight - 12.8,
     { align: 'center' },
   );
 
@@ -295,7 +376,7 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   doc.text(
     `Gracias por entrenar en ${data.organizationName}`,
     pageWidth / 2,
-    pageHeight - 9.5,
+    pageHeight - 7.5,
     { align: 'center' },
   );
 
@@ -324,7 +405,7 @@ export async function downloadReceiptPdf(
   return { fileName, blob };
 }
 
-export function canSharePdfFile(fileName = 'boleta.pdf'): boolean {
+export function canSharePdfFile(fileName = 'nota-de-venta.pdf'): boolean {
   if (
     typeof navigator === 'undefined' ||
     typeof navigator.share !== 'function' ||
@@ -354,7 +435,7 @@ export async function shareReceiptPdfFile(
 
   try {
     await navigator.share({
-      title: `Boleta ${data.receiptNumber} — ${data.organizationName}`,
+      title: `Nota de Venta ${data.receiptNumber} — ${data.organizationName}`,
       text: buildReceiptWhatsAppMessage(data),
       files: [file],
     });

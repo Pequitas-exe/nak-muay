@@ -108,11 +108,11 @@ export function MembershipsTable({
                           <button
                             type="button"
                             onClick={() => onOpenReceipt(item)}
-                            title="Ver y descargar boleta PDF"
+                            title="Ver y descargar Nota de Venta PDF"
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-blue/35 bg-brand-blue/12 px-2.5 text-xs font-semibold text-tone-info hover:bg-brand-blue/20 transition-colors cursor-pointer"
                           >
                             <FileText className="h-3.5 w-3.5" />
-                            Boleta
+                            Nota de venta
                           </button>
                           <button
                             type="button"

@@ -419,7 +419,7 @@ export function StudentDetailPage() {
                             className="inline-flex items-center gap-1 rounded-lg border border-brand-blue/35 bg-brand-blue/12 px-2 py-0.5 text-[11px] font-semibold text-tone-info hover:bg-brand-blue/20 transition-colors cursor-pointer"
                           >
                             <FileText className="h-3 w-3" />
-                            Boleta
+                            Nota de venta
                           </button>
                         )}
                       </div>
@@ -503,11 +503,11 @@ export function StudentDetailPage() {
                               isPaid: true,
                             })
                           }
-                          title="Descargar o enviar boleta PDF"
+                          title="Descargar o enviar Nota de Venta PDF"
                           className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 text-[11px] font-medium text-text-primary hover:border-brand-blue/50 transition-colors cursor-pointer"
                         >
                           <FileText className="h-3 w-3 text-primary-red" />
-                          Boleta
+                          Nota de venta
                         </button>
                       </div>
                     </div>

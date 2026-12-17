@@ -178,7 +178,7 @@ export function StudentFormModal({
           </div>
         </div>
 
-        {/* Documento de identidad opcional (DNI / CE / Pasaporte para boletas) */}
+        {/* Documento de identidad opcional (DNI / CE / Pasaporte para Notas de Venta) */}
         <div className="grid gap-4 sm:grid-cols-12">
           <div className="sm:col-span-5">
             <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">

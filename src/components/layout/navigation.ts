@@ -40,7 +40,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Membresías',
     to: '/membresias',
     icon: IdCard,
-    keywords: ['matriculas', 'inscripciones', 'disciplinas', 'planes', 'pagos', 'cobros', 'yape', 'plin', 'boletas'],
+    keywords: ['matriculas', 'inscripciones', 'disciplinas', 'planes', 'pagos', 'cobros', 'yape', 'plin', 'notas de venta', 'nota de venta'],
   },
   {
     id: 'expirations',
