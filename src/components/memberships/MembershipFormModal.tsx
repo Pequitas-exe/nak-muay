@@ -102,6 +102,7 @@ export function MembershipFormModal({
       recordPaymentNow: true,
       paymentDate: todayLima,
       paymentMethod: 'efectivo',
+      operationNumber: '',
     },
   });
 
@@ -122,6 +123,7 @@ export function MembershipFormModal({
         recordPaymentNow: false,
         paymentDate: todayLima,
         paymentMethod: 'efectivo',
+        operationNumber: '',
       });
     } else {
       const initialStudentId =
@@ -140,6 +142,7 @@ export function MembershipFormModal({
         recordPaymentNow: true,
         paymentDate: todayLima,
         paymentMethod: 'efectivo',
+        operationNumber: '',
       });
     }
   }, [
@@ -445,37 +448,51 @@ export function MembershipFormModal({
             </label>
 
             {watchedRecordPayment && (
-              <div className="grid gap-3 sm:grid-cols-2 pt-2 border-t border-border/70">
-                <div>
-                  <label className="block text-[11px] font-medium uppercase tracking-wider text-text-secondary mb-1">
-                    Método de pago
-                  </label>
-                  <select
-                    {...register('paymentMethod')}
-                    className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-primary focus:border-primary-red focus:outline-none"
-                  >
-                    <option value="efectivo">Efectivo</option>
-                    <option value="yape">Yape</option>
-                    <option value="plin">Plin</option>
-                    <option value="transferencia">Transferencia</option>
-                    <option value="otro">Otro</option>
-                  </select>
+              <div className="space-y-3 pt-2 border-t border-border/70">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-text-secondary mb-1">
+                      Método de pago
+                    </label>
+                    <select
+                      {...register('paymentMethod')}
+                      className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+                    >
+                      <option value="efectivo">Efectivo</option>
+                      <option value="yape">Yape</option>
+                      <option value="plin">Plin</option>
+                      <option value="transferencia">Transferencia</option>
+                      <option value="otro">Otro</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-text-secondary mb-1">
+                      Fecha de pago
+                    </label>
+                    <input
+                      type="date"
+                      {...register('paymentDate')}
+                      className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+                    />
+                    {errors.paymentDate && (
+                      <p className="mt-1 text-xs text-danger">
+                        {errors.paymentDate.message}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-medium uppercase tracking-wider text-text-secondary mb-1">
-                    Fecha de pago
+                    N° de operación (opcional — Yape / Plin / Transf.)
                   </label>
                   <input
-                    type="date"
-                    {...register('paymentDate')}
-                    className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+                    type="text"
+                    placeholder="Ej. 482910"
+                    {...register('operationNumber')}
+                    className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-primary-red focus:outline-none"
                   />
-                  {errors.paymentDate && (
-                    <p className="mt-1 text-xs text-danger">
-                      {errors.paymentDate.message}
-                    </p>
-                  )}
                 </div>
               </div>
             )}

@@ -5,6 +5,7 @@ import type {
   Payment,
   PaymentMethod,
   Student,
+  StudentDocumentType,
   StudentStatus,
 } from '@/types/domain';
 import { getTodayInLima } from './date';
@@ -12,7 +13,13 @@ import { computeMembershipStatus } from './membershipStatus';
 
 export type MembershipPaymentSummary = Pick<
   Payment,
-  'id' | 'membership_id' | 'payment_date' | 'payment_method' | 'amount'
+  | 'id'
+  | 'membership_id'
+  | 'payment_date'
+  | 'payment_method'
+  | 'amount'
+  | 'receipt_number'
+  | 'operation_number'
 >;
 
 export type EnrichedMembership = {
@@ -20,6 +27,8 @@ export type EnrichedMembership = {
   studentName: string;
   studentCode: string;
   studentPhoneE164: string;
+  studentDocumentType: StudentDocumentType | null;
+  studentDocumentNumber: string | null;
   studentStatus: StudentStatus;
   disciplineName: string;
   disciplineColor: string;
@@ -31,6 +40,8 @@ export type EnrichedMembership = {
   paymentDate: string | null;
   paymentMethod: PaymentMethod | null;
   paymentAmount: number | null;
+  receiptNumber: string | null;
+  operationNumber: string | null;
 };
 
 const STATUS_SORT_WEIGHT: Record<MembershipDynamicStatus, number> = {
@@ -85,6 +96,8 @@ export function enrichMemberships({
           : 'Alumno',
         studentCode: student?.student_code ?? '—',
         studentPhoneE164: student?.phone_e164 ?? '',
+        studentDocumentType: student?.document_type ?? null,
+        studentDocumentNumber: student?.document_number ?? null,
         studentStatus: student?.status ?? 'inactive',
         disciplineName: discipline?.name ?? 'Disciplina',
         disciplineColor: discipline?.color_hex ?? '#E53935',
@@ -96,6 +109,8 @@ export function enrichMemberships({
         paymentDate: payment?.payment_date ?? null,
         paymentMethod: payment?.payment_method ?? null,
         paymentAmount: payment ? Number(payment.amount) : null,
+        receiptNumber: payment?.receipt_number ?? null,
+        operationNumber: payment?.operation_number ?? null,
       };
     })
     .sort((a, b) => {

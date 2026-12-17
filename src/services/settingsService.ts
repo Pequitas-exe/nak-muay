@@ -35,6 +35,8 @@ export async function updateOrganizationSettings(
     .update({
       name: values.name.trim(),
       logo_url: values.logoUrl.trim() || null,
+      address: values.address.trim() || null,
+      ruc: values.ruc.trim() || null,
       contact_phone: values.contactPhone.trim() || null,
       instagram_url: values.instagramUrl.trim() || null,
       facebook_url: values.facebookUrl.trim() || null,

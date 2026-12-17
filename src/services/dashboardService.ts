@@ -124,7 +124,7 @@ export async function searchGlobalEntities(
       .select('*')
       .eq('organization_id', organizationId)
       .or(
-        `first_name.ilike.${pattern},last_name.ilike.${pattern},student_code.ilike.${pattern},phone_number.ilike.${pattern},phone_e164.ilike.${pattern}`,
+        `first_name.ilike.${pattern},last_name.ilike.${pattern},student_code.ilike.${pattern},document_number.ilike.${pattern},phone_number.ilike.${pattern},phone_e164.ilike.${pattern}`,
       )
       .order('first_name', { ascending: true })
       .limit(6),

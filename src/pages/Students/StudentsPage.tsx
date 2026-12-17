@@ -190,7 +190,7 @@ export function StudentsPage() {
               type="search"
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
-              placeholder="Buscar por nombre, apellido, código (NM-...) o teléfono..."
+              placeholder="Buscar por nombre, apellido, DNI/CE, código (NM-...) o teléfono..."
               className="w-full rounded-xl border border-border bg-surface-secondary pl-10 pr-4 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-primary-red focus:outline-none"
             />
           </div>

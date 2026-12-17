@@ -13,6 +13,7 @@ import { formatDatePE } from '@/utils/date';
 import { PAYMENT_METHOD_LABELS } from '@/utils/paymentHelpers';
 import {
   buildReceiptWhatsAppUrl,
+  formatStudentDocument,
   type ReceiptData,
 } from '@/utils/receipt';
 import {
@@ -41,6 +42,10 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
 
   const waUrl = buildReceiptWhatsAppUrl(data);
   const supportsNativeFileShare = canSharePdfFile();
+  const docText = formatStudentDocument(
+    data.studentDocumentType,
+    data.studentDocumentNumber,
+  );
   const durationLabel =
     data.durationMonths === 1 ? '1 mes' : `${data.durationMonths} meses`;
   const methodLabel =
@@ -127,8 +132,13 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
                   <p className="font-display text-lg font-extrabold uppercase tracking-wide text-slate-900 truncate">
                     {data.organizationName}
                   </p>
+                  {data.organizationRuc && (
+                    <p className="text-[11px] font-medium text-slate-600">
+                      RUC: {data.organizationRuc}
+                    </p>
+                  )}
                   <p className="text-[11px] text-slate-500">
-                    Academia de Artes Marciales · Perú
+                    {data.organizationAddress || 'Academia de Artes Marciales · Perú'}
                   </p>
                   {data.organizationPhone && (
                     <p className="text-[11px] text-slate-500">{data.organizationPhone}</p>
@@ -161,6 +171,11 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
               </p>
               <p className="text-sm font-bold text-slate-900">{data.studentName}</p>
               <p className="text-slate-600">
+                {docText && (
+                  <>
+                    <span className="font-semibold text-slate-800">{docText}</span> ·{' '}
+                  </>
+                )}
                 Código: <span className="font-mono font-medium">{data.studentCode}</span> ·
                 WhatsApp: <span className="font-mono">{data.studentPhoneE164 || '—'}</span>
               </p>
@@ -198,6 +213,12 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
                   <span className="font-semibold text-slate-800">Método:</span>{' '}
                   {methodLabel}
                 </p>
+                {data.operationNumber?.trim() && (
+                  <p>
+                    <span className="font-semibold text-slate-800">N° Operación:</span>{' '}
+                    <span className="font-mono">{data.operationNumber.trim()}</span>
+                  </p>
+                )}
               </div>
               <div className="rounded-xl bg-red-600 px-3.5 py-2 text-right text-white">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-red-100">

@@ -41,7 +41,11 @@ import { formatCurrency } from '@/utils/currency';
 import { formatDatePE, getTodayInLima } from '@/utils/date';
 import { computeMembershipStatus } from '@/utils/membershipStatus';
 import { buildWhatsAppUrl } from '@/utils/phone';
-import { buildReceiptNumber, type ReceiptData } from '@/utils/receipt';
+import {
+  buildReceiptNumber,
+  formatStudentDocument,
+  type ReceiptData,
+} from '@/utils/receipt';
 import { getStudentInitials } from '@/utils/studentFilters';
 
 const PAYMENT_METHOD_LABELS: Record<Payment['payment_method'], string> = {
@@ -147,12 +151,18 @@ export function StudentDetailPage() {
 
     const disc = disciplineMap.get(values.disciplineId);
     setReceiptData({
-      receiptNumber: buildReceiptNumber(created.paymentId ?? created.membershipId),
+      receiptNumber:
+        created.receiptNumber ??
+        buildReceiptNumber(created.paymentId ?? created.membershipId),
       organizationName: organization.name,
+      organizationAddress: organization.address ?? null,
+      organizationRuc: organization.ruc ?? null,
       organizationPhone: organization.contact_phone ?? null,
       logoUrl: organization.logo_url ?? '/logo-nak-muay.jpg',
       studentName: fullName,
       studentCode: student.student_code,
+      studentDocumentType: student.document_type ?? null,
+      studentDocumentNumber: student.document_number ?? null,
       studentPhoneE164: student.phone_e164,
       disciplineName: disc?.name ?? 'Disciplina',
       startDate: values.startDate,
@@ -160,6 +170,9 @@ export function StudentDetailPage() {
       durationMonths: values.durationMonths,
       paymentDate: values.recordPaymentNow ? values.paymentDate : values.enrolledAt,
       paymentMethod: values.recordPaymentNow ? values.paymentMethod : null,
+      operationNumber: values.recordPaymentNow
+        ? values.operationNumber.trim() || null
+        : null,
       amount: values.agreedPrice,
       currencySymbol,
       notes: values.notes.trim() || null,
@@ -235,7 +248,18 @@ export function StudentDetailPage() {
                   </Badge>
                 </div>
                 <p className="mt-1 text-xs font-medium text-text-secondary">
-                  Código: <span className="text-text-primary">{student.student_code}</span> ·
+                  Código: <span className="text-text-primary">{student.student_code}</span> ·{' '}
+                  {formatStudentDocument(student.document_type, student.document_number) && (
+                    <>
+                      <span className="text-text-primary">
+                        {formatStudentDocument(
+                          student.document_type,
+                          student.document_number,
+                        )}
+                      </span>{' '}
+                      ·{' '}
+                    </>
+                  )}
                   Registrado el {formatDatePE(student.registered_at)}
                 </p>
               </div>
@@ -256,6 +280,28 @@ export function StudentDetailPage() {
                 <div className="inline-flex sm:justify-end items-center gap-2">
                   <Calendar className="h-3.5 w-3.5 text-primary-red" />
                   <span>Nacimiento: {formatDatePE(student.birth_date)}</span>
+                </div>
+              )}
+              {(student.emergency_contact_name || student.emergency_contact_phone) && (
+                <div className="inline-flex sm:justify-end items-center gap-2">
+                  <Phone className="h-3.5 w-3.5 text-warning" />
+                  <span>
+                    Emergencia:{' '}
+                    <span className="text-text-primary font-medium">
+                      {student.emergency_contact_name || 'Contacto'}
+                    </span>
+                    {student.emergency_contact_phone && (
+                      <>
+                        {' · '}
+                        <a
+                          href={`tel:${student.emergency_contact_phone}`}
+                          className="text-brand-blue-soft hover:underline"
+                        >
+                          {student.emergency_contact_phone}
+                        </a>
+                      </>
+                    )}
+                  </span>
                 </div>
               )}
             </div>
@@ -341,14 +387,18 @@ export function StudentDetailPage() {
                             type="button"
                             onClick={() =>
                               setReceiptData({
-                                receiptNumber: buildReceiptNumber(
-                                  linkedPayment?.id ?? m.id,
-                                ),
+                                receiptNumber:
+                                  linkedPayment?.receipt_number ??
+                                  buildReceiptNumber(linkedPayment?.id ?? m.id),
                                 organizationName: organization?.name ?? 'NAK MUAY',
+                                organizationAddress: organization?.address ?? null,
+                                organizationRuc: organization?.ruc ?? null,
                                 organizationPhone: organization?.contact_phone ?? null,
                                 logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
                                 studentName: fullName,
                                 studentCode: student.student_code,
+                                studentDocumentType: student.document_type ?? null,
+                                studentDocumentNumber: student.document_number ?? null,
                                 studentPhoneE164: student.phone_e164,
                                 disciplineName: disc?.name ?? 'Disciplina',
                                 startDate: m.start_date,
@@ -357,6 +407,7 @@ export function StudentDetailPage() {
                                 paymentDate:
                                   linkedPayment?.payment_date ?? m.enrolled_at,
                                 paymentMethod: linkedPayment?.payment_method ?? null,
+                                operationNumber: linkedPayment?.operation_number ?? null,
                                 amount: linkedPayment
                                   ? Number(linkedPayment.amount)
                                   : Number(m.agreed_price),
@@ -413,8 +464,10 @@ export function StudentDetailPage() {
                           {disc?.name ?? 'Disciplina'}
                         </p>
                         <p className="text-xs text-text-secondary">
+                          {p.receipt_number ? `${p.receipt_number} · ` : ''}
                           {formatDatePE(p.payment_date)} ·{' '}
                           {PAYMENT_METHOD_LABELS[p.payment_method]}
+                          {p.operation_number ? ` · Op. ${p.operation_number}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-2.5 shrink-0">
@@ -425,12 +478,17 @@ export function StudentDetailPage() {
                           type="button"
                           onClick={() =>
                             setReceiptData({
-                              receiptNumber: buildReceiptNumber(p.id),
+                              receiptNumber:
+                                p.receipt_number ?? buildReceiptNumber(p.id),
                               organizationName: organization?.name ?? 'NAK MUAY',
+                              organizationAddress: organization?.address ?? null,
+                              organizationRuc: organization?.ruc ?? null,
                               organizationPhone: organization?.contact_phone ?? null,
                               logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
                               studentName: fullName,
                               studentCode: student.student_code,
+                              studentDocumentType: student.document_type ?? null,
+                              studentDocumentNumber: student.document_number ?? null,
                               studentPhoneE164: student.phone_e164,
                               disciplineName: disc?.name ?? 'Disciplina',
                               startDate: linkedMembership?.start_date ?? p.payment_date,
@@ -438,6 +496,7 @@ export function StudentDetailPage() {
                               durationMonths: linkedMembership?.duration_months ?? 1,
                               paymentDate: p.payment_date,
                               paymentMethod: p.payment_method,
+                              operationNumber: p.operation_number ?? null,
                               amount: Number(p.amount),
                               currencySymbol,
                               notes: p.notes ?? linkedMembership?.notes ?? null,

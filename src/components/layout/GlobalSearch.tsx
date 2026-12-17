@@ -237,7 +237,7 @@ export function GlobalSearch() {
               setQuery(e.target.value);
               setOpen(true);
             }}
-            placeholder="Buscar alumno, código o módulo…"
+            placeholder="Buscar alumno, DNI, código o módulo…"
             aria-label="Buscador global"
             className="w-full rounded-xl border border-border bg-surface-secondary pl-9 pr-14 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:border-brand-blue-soft focus:outline-none"
           />

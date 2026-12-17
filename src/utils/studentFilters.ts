@@ -153,6 +153,7 @@ export function filterStudents(
       student.first_name.toLowerCase().includes(normalizedQuery) ||
       student.last_name.toLowerCase().includes(normalizedQuery) ||
       student.student_code.toLowerCase().includes(normalizedQuery) ||
+      (student.document_number?.toLowerCase().includes(normalizedQuery) ?? false) ||
       student.phone_e164.toLowerCase().includes(normalizedQuery) ||
       student.phone_number.toLowerCase().includes(normalizedQuery) ||
       (student.email?.toLowerCase().includes(normalizedQuery) ?? false);
@@ -164,7 +165,8 @@ export function filterStudents(
     if (digitsOnlyQuery.length >= 3) {
       return (
         student.phone_number.includes(digitsOnlyQuery) ||
-        student.phone_e164.includes(digitsOnlyQuery)
+        student.phone_e164.includes(digitsOnlyQuery) ||
+        (student.document_number?.includes(digitsOnlyQuery) ?? false)
       );
     }
 

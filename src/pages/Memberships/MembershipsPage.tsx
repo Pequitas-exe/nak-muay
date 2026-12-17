@@ -69,12 +69,17 @@ export function MembershipsPage() {
   const organizationName = organization?.name ?? 'NAK MUAY';
 
   const buildReceiptFromItem = (item: EnrichedMembership): ReceiptData => ({
-    receiptNumber: buildReceiptNumber(item.paymentId ?? item.membership.id),
+    receiptNumber:
+      item.receiptNumber ?? buildReceiptNumber(item.paymentId ?? item.membership.id),
     organizationName,
+    organizationAddress: organization?.address ?? null,
+    organizationRuc: organization?.ruc ?? null,
     organizationPhone: organization?.contact_phone ?? null,
     logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
     studentName: item.studentName,
     studentCode: item.studentCode,
+    studentDocumentType: item.studentDocumentType,
+    studentDocumentNumber: item.studentDocumentNumber,
     studentPhoneE164: item.studentPhoneE164,
     disciplineName: item.disciplineName,
     startDate: item.membership.start_date,
@@ -82,6 +87,7 @@ export function MembershipsPage() {
     durationMonths: item.membership.duration_months,
     paymentDate: item.paymentDate ?? item.membership.enrolled_at,
     paymentMethod: item.paymentMethod,
+    operationNumber: item.operationNumber,
     amount: item.paymentAmount ?? Number(item.membership.agreed_price),
     currencySymbol,
     notes: item.membership.notes,
@@ -138,12 +144,18 @@ export function MembershipsPage() {
       const discipline = disciplines.find((d) => d.id === values.disciplineId);
       if (student && discipline) {
         setReceiptData({
-          receiptNumber: buildReceiptNumber(created.paymentId ?? created.membershipId),
+          receiptNumber:
+            created.receiptNumber ??
+            buildReceiptNumber(created.paymentId ?? created.membershipId),
           organizationName,
+          organizationAddress: organization?.address ?? null,
+          organizationRuc: organization?.ruc ?? null,
           organizationPhone: organization?.contact_phone ?? null,
           logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
           studentName: `${student.first_name} ${student.last_name}`.trim(),
           studentCode: student.student_code,
+          studentDocumentType: student.document_type ?? null,
+          studentDocumentNumber: student.document_number ?? null,
           studentPhoneE164: student.phone_e164,
           disciplineName: discipline.name,
           startDate: values.startDate,
@@ -151,6 +163,9 @@ export function MembershipsPage() {
           durationMonths: values.durationMonths,
           paymentDate: values.recordPaymentNow ? values.paymentDate : values.enrolledAt,
           paymentMethod: values.recordPaymentNow ? values.paymentMethod : null,
+          operationNumber: values.recordPaymentNow
+            ? values.operationNumber.trim() || null
+            : null,
           amount: values.agreedPrice,
           currencySymbol,
           notes: values.notes.trim() || null,

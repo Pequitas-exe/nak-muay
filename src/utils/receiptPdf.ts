@@ -4,6 +4,7 @@ import { PAYMENT_METHOD_LABELS } from '@/utils/paymentHelpers';
 import {
   buildReceiptFileName,
   buildReceiptWhatsAppMessage,
+  formatStudentDocument,
   type ReceiptData,
 } from '@/utils/receipt';
 
@@ -59,29 +60,48 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   let headerTextX = margin;
   if (loadedLogo) {
     try {
-      doc.addImage(loadedLogo.dataUrl, loadedLogo.format, margin, 10, 17, 17);
-      headerTextX = margin + 21;
+      doc.addImage(loadedLogo.dataUrl, loadedLogo.format, margin, 10, 16, 16);
+      headerTextX = margin + 19.5;
     } catch {
       headerTextX = margin;
     }
   }
 
+  const boxW = 42;
+  const boxX = pageWidth - margin - boxW;
+  const maxHeaderTextW = Math.max(boxX - headerTextX - 4, 40);
+
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text((data.organizationName || 'NAK MUAY').toUpperCase(), headerTextX, 15.5);
+  doc.setFontSize(13.5);
+  doc.text((data.organizationName || 'NAK MUAY').toUpperCase(), headerTextX, 14.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(7.8);
   doc.setTextColor(71, 85, 105);
-  doc.text('Academia de Artes Marciales · Perú', headerTextX, 20.5);
+
+  let metaY = 18.8;
+  if (data.organizationRuc?.trim()) {
+    doc.text(`RUC: ${data.organizationRuc.trim()}`, headerTextX, metaY);
+    metaY += 3.8;
+  }
+  if (data.organizationAddress?.trim()) {
+    const addrLines = doc.splitTextToSize(
+      data.organizationAddress.trim(),
+      maxHeaderTextW,
+    ) as string[];
+    doc.text(addrLines.slice(0, 2), headerTextX, metaY);
+    metaY += Math.min(addrLines.length, 2) * 3.6 + 0.4;
+  } else {
+    doc.text('Academia de Artes Marciales · Perú', headerTextX, metaY);
+    metaY += 3.8;
+  }
   if (data.organizationPhone?.trim()) {
-    doc.text(`Tel: ${data.organizationPhone.trim()}`, headerTextX, 24.8);
+    doc.text(`Tel: ${data.organizationPhone.trim()}`, headerTextX, metaY);
+    metaY += 3.8;
   }
 
   // Caja derecha de boleta
-  const boxW = 42;
-  const boxX = pageWidth - margin - boxW;
   doc.setDrawColor(213, 222, 236);
   doc.setFillColor(248, 250, 252);
   doc.roundedRect(boxX, 9.5, boxW, 20, 2, 2, 'FD');
@@ -109,12 +129,13 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
     align: 'center',
   });
 
-  // Separador
+  // Separador dinámico debajo de la cabecera
+  const dividerY = Math.max(35, metaY + 2);
   doc.setDrawColor(213, 222, 236);
-  doc.line(margin, 35, pageWidth - margin, 35);
+  doc.line(margin, dividerY, pageWidth - margin, dividerY);
 
   // Bloque Datos del Alumno
-  let y = 41;
+  let y = dividerY + 5.5;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(213, 222, 236);
   doc.roundedRect(margin, y, contentWidth, 24, 2.5, 2.5, 'FD');
@@ -130,9 +151,18 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   doc.text(data.studentName, margin + 4, y + 11.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.3);
   doc.setTextColor(71, 85, 105);
-  doc.text(`Código: ${data.studentCode}`, margin + 4, y + 17);
+
+  const docText = formatStudentDocument(
+    data.studentDocumentType,
+    data.studentDocumentNumber,
+  );
+  doc.text(
+    docText ? `${docText}  ·  Código: ${data.studentCode}` : `Código: ${data.studentCode}`,
+    margin + 4,
+    y + 17,
+  );
   doc.text(
     `WhatsApp: ${data.studentPhoneE164 || 'No registrado'}`,
     margin + 4,
@@ -140,14 +170,13 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   );
 
   // Detalle de Membresía
-  y = 72;
+  y += 31;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text('DETALLE DE MEMBRESÍA', margin, y);
 
   y += 3;
-  // Cabecera de tabla
   doc.setFillColor(241, 245, 249);
   doc.setDrawColor(213, 222, 236);
   doc.rect(margin, y, contentWidth, 8, 'FD');
@@ -158,7 +187,6 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   doc.text('DURACIÓN', margin + 81, y + 5.2, { align: 'center' });
   doc.text('IMPORTE', pageWidth - margin - 3.5, y + 5.2, { align: 'right' });
 
-  // Fila de tabla
   y += 8;
   doc.setFillColor(255, 255, 255);
   doc.rect(margin, y, contentWidth, 18, 'FD');
@@ -188,31 +216,40 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   doc.text(totalText, pageWidth - margin - 3.5, y + 9.5, { align: 'right' });
 
   // Resumen de Pago + Total destacado
-  y += 25;
+  y += 24;
+  const hasOperation = Boolean(data.operationNumber?.trim());
+  const infoH = hasOperation ? 23 : 20;
   const infoW = contentWidth - 46;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(213, 222, 236);
-  doc.roundedRect(margin, y, infoW, 20, 2, 2, 'FD');
+  doc.roundedRect(margin, y, infoW, infoH, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('INFORMACIÓN DE PAGO', margin + 3.5, y + 5.5);
+  doc.text('INFORMACIÓN DE PAGO', margin + 3.5, y + 5.2);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.3);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Fecha de pago: ${formatDatePE(data.paymentDate)}`, margin + 3.5, y + 11.5);
+  doc.text(`Fecha de pago: ${formatDatePE(data.paymentDate)}`, margin + 3.5, y + 10.8);
   const methodLabel =
     data.isPaid && data.paymentMethod
       ? PAYMENT_METHOD_LABELS[data.paymentMethod]
       : 'Pendiente de cobro';
-  doc.text(`Método: ${methodLabel}`, margin + 3.5, y + 16.5);
+  doc.text(`Método: ${methodLabel}`, margin + 3.5, y + 15.6);
+  if (hasOperation) {
+    doc.text(
+      `N° Operación: ${data.operationNumber!.trim()}`,
+      margin + 3.5,
+      y + 20.4,
+    );
+  }
 
   const totalBoxX = margin + infoW + 4;
   const totalBoxW = 42;
   doc.setFillColor(220, 38, 38);
-  doc.roundedRect(totalBoxX, y, totalBoxW, 20, 2, 2, 'F');
+  doc.roundedRect(totalBoxX, y, totalBoxW, infoH, 2, 2, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
@@ -221,11 +258,11 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
 
   doc.setFontSize(12);
   doc.setTextColor(255, 255, 255);
-  doc.text(totalText, totalBoxX + totalBoxW / 2, y + 14.2, { align: 'center' });
+  doc.text(totalText, totalBoxX + totalBoxW / 2, y + 14.5, { align: 'center' });
 
   // Observaciones opcionales
   if (data.notes?.trim()) {
-    y += 26;
+    y += infoH + 5;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(71, 85, 105);

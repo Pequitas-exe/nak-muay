@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { isValidIsoDate } from '@/utils/date';
 import { normalizePhoneToE164 } from '@/utils/phone';
 
+export const studentDocumentTypeValues = ['DNI', 'CE', 'PASAPORTE'] as const;
+
 export const studentFormSchema = z
   .object({
     firstName: z
@@ -14,6 +16,11 @@ export const studentFormSchema = z
       .trim()
       .min(2, 'Ingresa al menos 2 caracteres en apellidos')
       .max(80, 'Máximo 80 caracteres'),
+    documentType: z.enum(studentDocumentTypeValues),
+    documentNumber: z
+      .string()
+      .trim()
+      .max(20, 'Máximo 20 caracteres'),
     phoneCountryCode: z
       .string()
       .trim()
@@ -32,6 +39,14 @@ export const studentFormSchema = z
     birthDate: z
       .string()
       .refine((val) => val === '' || isValidIsoDate(val), 'Fecha de nacimiento inválida'),
+    emergencyContactName: z
+      .string()
+      .trim()
+      .max(100, 'Máximo 100 caracteres'),
+    emergencyContactPhone: z
+      .string()
+      .trim()
+      .max(30, 'Máximo 30 caracteres'),
     registeredAt: z
       .string()
       .refine(isValidIsoDate, 'Fecha de registro inválida'),
@@ -48,6 +63,34 @@ export const studentFormSchema = z
         message:
           error instanceof Error ? error.message : 'Número telefónico inválido',
       });
+    }
+
+    if (data.documentNumber !== '') {
+      if (data.documentType === 'DNI' && !/^\d{8}$/.test(data.documentNumber)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['documentNumber'],
+          message: 'El DNI debe tener exactamente 8 dígitos numéricos',
+        });
+      } else if (
+        data.documentType === 'CE' &&
+        !/^[A-Za-z0-9-]{6,12}$/.test(data.documentNumber)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['documentNumber'],
+          message: 'El Carnet de Extranjería debe tener entre 6 y 12 caracteres',
+        });
+      } else if (
+        data.documentType === 'PASAPORTE' &&
+        !/^[A-Za-z0-9-]{6,12}$/.test(data.documentNumber)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['documentNumber'],
+          message: 'El Pasaporte debe tener entre 6 y 12 caracteres',
+        });
+      }
     }
   });
 

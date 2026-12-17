@@ -59,6 +59,9 @@ export function StudentsTable({
                         </p>
                         <p className="text-xs text-text-secondary">
                           {student.student_code}
+                          {student.document_number
+                            ? ` · ${student.document_type ?? 'DNI'} ${student.document_number}`
+                            : ''}
                           {student.email ? ` · ${student.email}` : ''}
                         </p>
                       </div>

@@ -10,7 +10,13 @@ import { calculateMembershipEndDate } from '@/utils/date';
 
 export type MembershipLinkedPayment = Pick<
   Payment,
-  'id' | 'membership_id' | 'payment_date' | 'payment_method' | 'amount'
+  | 'id'
+  | 'membership_id'
+  | 'payment_date'
+  | 'payment_method'
+  | 'amount'
+  | 'receipt_number'
+  | 'operation_number'
 >;
 
 export interface MembershipsDataset {
@@ -50,7 +56,7 @@ export async function fetchMembershipsDataset(
       .order('sort_order', { ascending: true }),
     client
       .from('payments')
-      .select('id, membership_id, payment_date, payment_method, amount')
+      .select('id, membership_id, payment_date, payment_method, amount, receipt_number, operation_number')
       .eq('organization_id', organizationId)
       .order('created_at', { ascending: false }),
   ]);
@@ -73,7 +79,12 @@ export async function createMembership(
   values: MembershipFormValues,
   actorId: string | null,
   idempotencyKey: string,
-): Promise<{ membershipId: string; paymentId: string | null; endDate: string }> {
+): Promise<{
+  membershipId: string;
+  paymentId: string | null;
+  receiptNumber: string | null;
+  endDate: string;
+}> {
   const client = assertSupabase();
   const cleanNotes = values.notes.trim() || null;
 
@@ -90,6 +101,7 @@ export async function createMembership(
       p_enrolled_at: values.enrolledAt,
       p_notes: cleanNotes,
       p_idempotency_key: idempotencyKey,
+      p_operation_number: values.operationNumber.trim() || null,
     });
 
     if (error) {
@@ -99,12 +111,14 @@ export async function createMembership(
     const payload = data as {
       membership_id: string;
       payment_id: string;
+      receipt_number?: string | null;
       end_date: string;
     };
 
     return {
       membershipId: payload.membership_id,
       paymentId: payload.payment_id,
+      receiptNumber: payload.receipt_number ?? null,
       endDate: payload.end_date,
     };
   }
@@ -165,6 +179,7 @@ export async function createMembership(
   return {
     membershipId: inserted.id,
     paymentId: null,
+    receiptNumber: null,
     endDate: inserted.end_date,
   };
 }

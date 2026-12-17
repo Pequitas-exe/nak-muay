@@ -1,7 +1,7 @@
 // NAK MUAY — Service Worker (solo shell estático)
 // Regla de seguridad: NUNCA cachear peticiones a Supabase, tokens ni datos de alumnos.
 
-const CACHE_NAME = 'nak-muay-static-v3';
+const CACHE_NAME = 'nak-muay-static-v4';
 
 const STATIC_SHELL_ASSETS = [
   '/manifest.webmanifest',

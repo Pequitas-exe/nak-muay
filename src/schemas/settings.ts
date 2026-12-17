@@ -21,6 +21,14 @@ export const organizationSettingsSchema = z.object({
     .string()
     .trim()
     .refine(isValidOptionalUrl, 'Ingresa una ruta local (/...) o URL http(s) válida'),
+  address: z.string().trim().max(200, 'Máximo 200 caracteres'),
+  ruc: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === '' || /^\d{11}$/.test(val),
+      'El RUC debe tener 11 dígitos numéricos',
+    ),
   contactPhone: z.string().trim().max(30, 'Máximo 30 caracteres'),
   instagramUrl: z
     .string()

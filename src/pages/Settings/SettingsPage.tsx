@@ -90,6 +90,8 @@ export function SettingsPage() {
     defaultValues: {
       name: organization?.name ?? 'NAK MUAY',
       logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
+      address: organization?.address ?? 'Av. Nicolás Ayllón 232, Chaclacayo 15472',
+      ruc: organization?.ruc ?? '20000000001',
       contactPhone: organization?.contact_phone ?? '',
       instagramUrl: organization?.instagram_url ?? '',
       facebookUrl: organization?.facebook_url ?? '',
@@ -105,6 +107,8 @@ export function SettingsPage() {
     academyForm.reset({
       name: organization.name,
       logoUrl: organization.logo_url ?? '',
+      address: organization.address ?? 'Av. Nicolás Ayllón 232, Chaclacayo 15472',
+      ruc: organization.ruc ?? '20000000001',
       contactPhone: organization.contact_phone ?? '',
       instagramUrl: organization.instagram_url ?? '',
       facebookUrl: organization.facebook_url ?? '',
@@ -385,6 +389,43 @@ export function SettingsPage() {
                     {...academyForm.register('contactPhone')}
                     className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
                   />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+                    Dirección de la sede (aparece en Boleta PDF)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Av. Nicolás Ayllón 232, Chaclacayo 15472"
+                    {...academyForm.register('address')}
+                    className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+                  />
+                  {academyForm.formState.errors.address && (
+                    <p className="mt-1 text-xs text-danger">
+                      {academyForm.formState.errors.address.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+                    RUC (opcional · 11 dígitos)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="20000000001"
+                    {...academyForm.register('ruc')}
+                    className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+                  />
+                  {academyForm.formState.errors.ruc && (
+                    <p className="mt-1 text-xs text-danger">
+                      {academyForm.formState.errors.ruc.message}
+                    </p>
+                  )}
                 </div>
               </div>
 

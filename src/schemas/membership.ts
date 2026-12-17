@@ -24,6 +24,7 @@ export const membershipFormSchema = z
     recordPaymentNow: z.boolean(),
     paymentDate: z.string(),
     paymentMethod: z.enum(paymentMethodValues),
+    operationNumber: z.string().trim().max(60, 'Máximo 60 caracteres'),
   })
   .superRefine((data, ctx) => {
     if (data.recordPaymentNow && !isValidIsoDate(data.paymentDate)) {

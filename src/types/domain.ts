@@ -2,6 +2,8 @@ export type MemberRole = 'owner' | 'admin' | 'coach' | 'staff';
 
 export type StudentStatus = 'active' | 'inactive';
 
+export type StudentDocumentType = 'DNI' | 'CE' | 'PASAPORTE';
+
 export type MembershipRecordStatus = 'active' | 'canceled';
 
 export type MembershipDynamicStatus =
@@ -28,6 +30,8 @@ export type Organization = {
   name: string;
   slug: string;
   logo_url: string | null;
+  address?: string | null;
+  ruc?: string | null;
   contact_phone: string | null;
   instagram_url: string | null;
   facebook_url: string | null;
@@ -83,6 +87,10 @@ export type Student = {
   phone_country_code: string;
   phone_number: string;
   phone_e164: string;
+  document_type?: StudentDocumentType | null;
+  document_number?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
   email: string | null;
   birth_date: string | null;
   registered_at: string;
@@ -127,6 +135,8 @@ export type Payment = {
   payment_date: string;
   amount: number;
   payment_method: PaymentMethod;
+  receipt_number?: string | null;
+  operation_number?: string | null;
   notes: string | null;
   idempotency_key: string | null;
   recorded_by: string | null;

@@ -130,6 +130,7 @@ export async function createStudent(
     values.phoneNumber,
     values.phoneCountryCode,
   );
+  const cleanDocument = values.documentNumber.trim().toUpperCase();
 
   const { data, error } = await client
     .from('students')
@@ -137,11 +138,15 @@ export async function createStudent(
       organization_id: organizationId,
       first_name: values.firstName.trim(),
       last_name: values.lastName.trim(),
+      document_type: cleanDocument ? values.documentType : null,
+      document_number: cleanDocument || null,
       phone_country_code: normalizedPhone.countryCode,
       phone_number: normalizedPhone.nationalNumber,
       phone_e164: normalizedPhone.e164,
       email: values.email.trim() || null,
       birth_date: values.birthDate || null,
+      emergency_contact_name: values.emergencyContactName.trim() || null,
+      emergency_contact_phone: values.emergencyContactPhone.trim() || null,
       registered_at: values.registeredAt,
       notes: values.notes.trim() || null,
       status: values.status,
@@ -151,6 +156,11 @@ export async function createStudent(
     .single();
 
   if (error) {
+    if (error.message.includes('uq_students_org_document')) {
+      throw new Error(
+        'Ya existe otro alumno registrado con ese tipo y número de documento.',
+      );
+    }
     throw new Error(error.message);
   }
 
@@ -167,17 +177,22 @@ export async function updateStudent(
     values.phoneNumber,
     values.phoneCountryCode,
   );
+  const cleanDocument = values.documentNumber.trim().toUpperCase();
 
   const { data, error } = await client
     .from('students')
     .update({
       first_name: values.firstName.trim(),
       last_name: values.lastName.trim(),
+      document_type: cleanDocument ? values.documentType : null,
+      document_number: cleanDocument || null,
       phone_country_code: normalizedPhone.countryCode,
       phone_number: normalizedPhone.nationalNumber,
       phone_e164: normalizedPhone.e164,
       email: values.email.trim() || null,
       birth_date: values.birthDate || null,
+      emergency_contact_name: values.emergencyContactName.trim() || null,
+      emergency_contact_phone: values.emergencyContactPhone.trim() || null,
       registered_at: values.registeredAt,
       notes: values.notes.trim() || null,
       status: values.status,
@@ -189,6 +204,11 @@ export async function updateStudent(
     .single();
 
   if (error) {
+    if (error.message.includes('uq_students_org_document')) {
+      throw new Error(
+        'Ya existe otro alumno registrado con ese tipo y número de documento.',
+      );
+    }
     throw new Error(error.message);
   }
 

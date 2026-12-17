@@ -43,7 +43,11 @@ export function StudentsCardList({
                 <div className="min-w-0">
                   <p className="font-semibold text-text-primary truncate">{fullName}</p>
                   <p className="text-xs text-text-secondary">
-                    {student.student_code} · {student.phone_e164}
+                    {student.student_code}
+                    {student.document_number
+                      ? ` · ${student.document_type ?? 'DNI'} ${student.document_number}`
+                      : ''}{' '}
+                    · {student.phone_e164}
                   </p>
                 </div>
               </Link>

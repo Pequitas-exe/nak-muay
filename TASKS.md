@@ -79,6 +79,7 @@
 - [x] Selector **Día (claro) / Noche (oscuro)** (`ThemeToggle`, `ThemeContext`, `src/utils/theme.ts`, contraste WCAG AA en ambos modos y pruebas `theme.test.ts`)
 - [x] Blindaje de estabilidad (`ErrorBoundary`, `generateUuid()` compatible con LAN HTTP, `<Suspense>` dentro de `AppLayout`, pruebas `uuidAndModals.test.ts`)
 - [x] Simplificación post-despliegue: Modo Día por defecto, Dashboard limpio (Ingresos Mensuales, Alumnos por Disciplina y Alertas), unificación de cobro dentro de **Membresías** (ocultando `/pagos` del menú), eliminación de fecha redundante en formulario y generación de **Boleta electrónica PDF** descargable y compartible por WhatsApp (`receipt.ts`, `receiptPdf.ts`, `ReceiptModal.tsx`)
+- [x] Migración `0004_documents_receipts_and_emergency.sql`: DNI/CE/Pasaporte único en Alumnos, contacto de emergencia opcional, dirección de sede (`Av. Nicolás Ayllón 232, Chaclacayo 15472`) y RUC en Configuración/Boleta PDF, correlativo automático `B001-000001` en pagos + N° de operación, y recordatorio de cumpleaños con saludo por WhatsApp en Dashboard (`birthdays.ts`, `birthdays.test.ts`)
 - [x] Commit limpio en rama `main` listo para actualizar Cloudflare Pages vía GitHub
 
 ### Pendientes externos (en cuentas del usuario cuando desee publicar):

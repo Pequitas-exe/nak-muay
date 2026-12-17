@@ -28,6 +28,8 @@ export type Database = {
           name: string;
           slug: string;
           logo_url?: string | null;
+          address?: string | null;
+          ruc?: string | null;
           contact_phone?: string | null;
           instagram_url?: string | null;
           facebook_url?: string | null;
@@ -44,6 +46,8 @@ export type Database = {
           name?: string;
           slug?: string;
           logo_url?: string | null;
+          address?: string | null;
+          ruc?: string | null;
           contact_phone?: string | null;
           instagram_url?: string | null;
           facebook_url?: string | null;
@@ -139,6 +143,10 @@ export type Database = {
           phone_country_code?: string;
           phone_number: string;
           phone_e164: string;
+          document_type?: Student['document_type'];
+          document_number?: string | null;
+          emergency_contact_name?: string | null;
+          emergency_contact_phone?: string | null;
           email?: string | null;
           birth_date?: string | null;
           registered_at?: string;
@@ -154,6 +162,10 @@ export type Database = {
           phone_country_code?: string;
           phone_number?: string;
           phone_e164?: string;
+          document_type?: Student['document_type'];
+          document_number?: string | null;
+          emergency_contact_name?: string | null;
+          emergency_contact_phone?: string | null;
           email?: string | null;
           birth_date?: string | null;
           registered_at?: string;
@@ -209,6 +221,8 @@ export type Database = {
           payment_date?: string;
           amount: number;
           payment_method: Payment['payment_method'];
+          receipt_number?: string | null;
+          operation_number?: string | null;
           notes?: string | null;
           idempotency_key?: string | null;
           recorded_by?: string | null;
@@ -258,6 +272,7 @@ export type Database = {
           p_enrolled_at?: string;
           p_notes?: string | null;
           p_idempotency_key?: string | null;
+          p_operation_number?: string | null;
         };
         Returns: Json;
       };

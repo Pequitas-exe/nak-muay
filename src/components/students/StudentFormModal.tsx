@@ -40,10 +40,14 @@ export function StudentFormModal({
     defaultValues: {
       firstName: '',
       lastName: '',
+      documentType: 'DNI',
+      documentNumber: '',
       phoneCountryCode: defaultCountryCode,
       phoneNumber: '',
       email: '',
       birthDate: '',
+      emergencyContactName: '',
+      emergencyContactPhone: '',
       registeredAt: getTodayInLima(),
       notes: '',
       status: 'active',
@@ -62,10 +66,14 @@ export function StudentFormModal({
       reset({
         firstName: student.first_name,
         lastName: student.last_name,
+        documentType: student.document_type ?? 'DNI',
+        documentNumber: student.document_number ?? '',
         phoneCountryCode: student.phone_country_code,
         phoneNumber: student.phone_number,
         email: student.email ?? '',
         birthDate: student.birth_date ?? '',
+        emergencyContactName: student.emergency_contact_name ?? '',
+        emergencyContactPhone: student.emergency_contact_phone ?? '',
         registeredAt: student.registered_at,
         notes: student.notes ?? '',
         status: student.status,
@@ -78,10 +86,14 @@ export function StudentFormModal({
       reset({
         firstName: '',
         lastName: '',
+        documentType: 'DNI',
+        documentNumber: '',
         phoneCountryCode: defaultCountryCode,
         phoneNumber: '',
         email: '',
         birthDate: '',
+        emergencyContactName: '',
+        emergencyContactPhone: '',
         registeredAt: getTodayInLima(),
         notes: '',
         status: 'active',
@@ -91,6 +103,7 @@ export function StudentFormModal({
 
   const watchedCode = watch('phoneCountryCode');
   const watchedNumber = watch('phoneNumber');
+  const watchedDocType = watch('documentType');
 
   let previewE164: string | null = null;
   try {
@@ -161,6 +174,47 @@ export function StudentFormModal({
             />
             {errors.lastName && (
               <p className="mt-1 text-xs text-danger">{errors.lastName.message}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Documento de identidad opcional (DNI / CE / Pasaporte para boletas) */}
+        <div className="grid gap-4 sm:grid-cols-12">
+          <div className="sm:col-span-5">
+            <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+              Documento (opcional)
+            </label>
+            <select
+              {...register('documentType')}
+              className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2.5 text-sm text-text-primary focus:border-primary-red focus:outline-none"
+            >
+              <option value="DNI">DNI (Perú)</option>
+              <option value="CE">Carnet de Extranjería</option>
+              <option value="PASAPORTE">Pasaporte</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-7">
+            <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+              N° de {watchedDocType === 'DNI' ? 'DNI' : watchedDocType === 'CE' ? 'Carnet de Extranjería' : 'Pasaporte'}
+            </label>
+            <input
+              type="text"
+              inputMode={watchedDocType === 'DNI' ? 'numeric' : 'text'}
+              placeholder={
+                watchedDocType === 'DNI'
+                  ? 'Ej. 71234567 (8 dígitos)'
+                  : watchedDocType === 'CE'
+                    ? 'Ej. 001234567'
+                    : 'Ej. AB123456'
+              }
+              {...register('documentNumber')}
+              className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-primary-red focus:outline-none"
+            />
+            {errors.documentNumber && (
+              <p className="mt-1 text-xs text-danger">
+                {errors.documentNumber.message}
+              </p>
             )}
           </div>
         </div>
@@ -291,6 +345,33 @@ export function StudentFormModal({
               <option value="active">Activo</option>
               <option value="inactive">Inactivo</option>
             </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+              Contacto de emergencia (opcional)
+            </label>
+            <input
+              type="text"
+              placeholder="Nombre del familiar o contacto"
+              {...register('emergencyContactName')}
+              className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-primary-red focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-1.5">
+              Teléfono de emergencia (opcional)
+            </label>
+            <input
+              type="tel"
+              inputMode="tel"
+              placeholder="Ej. 987654321"
+              {...register('emergencyContactPhone')}
+              className="w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-primary-red focus:outline-none"
+            />
           </div>
         </div>
 

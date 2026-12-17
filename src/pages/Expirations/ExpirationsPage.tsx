@@ -103,12 +103,18 @@ export function ExpirationsPage() {
     const discipline = disciplines.find((d) => d.id === values.disciplineId);
     if (student && discipline) {
       setReceiptData({
-        receiptNumber: buildReceiptNumber(res.paymentId ?? res.membershipId),
+        receiptNumber:
+          res.receiptNumber ??
+          buildReceiptNumber(res.paymentId ?? res.membershipId),
         organizationName,
+        organizationAddress: organization?.address ?? null,
+        organizationRuc: organization?.ruc ?? null,
         organizationPhone: organization?.contact_phone ?? null,
         logoUrl: organization?.logo_url ?? '/logo-nak-muay.jpg',
         studentName: `${student.first_name} ${student.last_name}`.trim(),
         studentCode: student.student_code,
+        studentDocumentType: student.document_type ?? null,
+        studentDocumentNumber: student.document_number ?? null,
         studentPhoneE164: student.phone_e164,
         disciplineName: discipline.name,
         startDate: values.startDate,
@@ -116,6 +122,9 @@ export function ExpirationsPage() {
         durationMonths: values.durationMonths,
         paymentDate: values.recordPaymentNow ? values.paymentDate : values.enrolledAt,
         paymentMethod: values.recordPaymentNow ? values.paymentMethod : null,
+        operationNumber: values.recordPaymentNow
+          ? values.operationNumber.trim() || null
+          : null,
         amount: values.agreedPrice,
         currencySymbol,
         notes: values.notes.trim() || null,

@@ -8,6 +8,8 @@ INSERT INTO public.organizations (
   name,
   slug,
   logo_url,
+  address,
+  ruc,
   instagram_url,
   facebook_url,
   currency,
@@ -19,6 +21,8 @@ INSERT INTO public.organizations (
   'NAK MUAY',
   'nak-muay',
   '/logo-nak-muay.jpg',
+  'Av. Nicolás Ayllón 232, Chaclacayo 15472',
+  '20000000001',
   'https://www.instagram.com/nakmuayperuu/',
   'https://www.facebook.com/NAKMUAYPERU.EH/',
   'PEN',
@@ -28,6 +32,8 @@ INSERT INTO public.organizations (
 )
 ON CONFLICT (slug) DO UPDATE
 SET
+  address = COALESCE(public.organizations.address, EXCLUDED.address),
+  ruc = COALESCE(public.organizations.ruc, EXCLUDED.ruc),
   instagram_url = COALESCE(public.organizations.instagram_url, EXCLUDED.instagram_url),
   facebook_url = COALESCE(public.organizations.facebook_url, EXCLUDED.facebook_url);
 
