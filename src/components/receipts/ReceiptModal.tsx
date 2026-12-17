@@ -150,17 +150,12 @@ export function ReceiptModal({ data, onClose }: ReceiptModalProps) {
                 </div>
               </div>
 
-              {/* Caja RUC / NOTA DE VENTA / Serie */}
+              {/* Caja NOTA DE VENTA / Serie */}
               <div className="shrink-0 sm:w-44 overflow-hidden rounded-lg border-2 border-slate-900 text-center">
-                <div className="px-2.5 py-1 text-[11px] font-bold text-slate-900 bg-white">
-                  {data.organizationRuc
-                    ? `R.U.C. ${data.organizationRuc}`
-                    : 'COMPROBANTE INTERNO'}
-                </div>
-                <div className="bg-slate-900 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+                <div className="bg-slate-900 px-2.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white">
                   NOTA DE VENTA
                 </div>
-                <div className="px-2.5 py-1 font-mono text-xs font-bold text-slate-900 bg-white">
+                <div className="px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 bg-white">
                   N° {data.receiptNumber}
                 </div>
               </div>

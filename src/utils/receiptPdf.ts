@@ -54,39 +54,31 @@ export async function generateReceiptPdfBlob(data: ReceiptData): Promise<Blob> {
   doc.setFillColor(220, 38, 38);
   doc.rect(pageWidth / 2, 0, pageWidth / 2, 2.5, 'F');
 
-  // Bloque derecho: Recuadro formal tipo comprobante electrónico peruano
+  // Bloque derecho: Recuadro formal tipo comprobante (sin RUC)
   const boxW = 49;
   const boxX = pageWidth - margin - boxW;
-  const boxY = 8;
-  const boxH = 24;
+  const boxY = 8.5;
+  const boxH = 19;
 
-  // Doble borde formal
+  // Borde formal
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.45);
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(boxX, boxY, boxW, boxH, 1.5, 1.5, 'FD');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(15, 23, 42);
-  const topBoxText = data.organizationRuc?.trim()
-    ? `R.U.C. ${data.organizationRuc.trim()}`
-    : 'COMPROBANTE INTERNO';
-  doc.text(topBoxText, boxX + boxW / 2, boxY + 5, { align: 'center' });
-
-  // Banda oscura NOTA DE VENTA
+  // Banda oscura superior NOTA DE VENTA
   doc.setFillColor(15, 23, 42);
-  doc.rect(boxX, boxY + 7.2, boxW, 7.6, 'F');
+  doc.rect(boxX, boxY, boxW, 9, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(255, 255, 255);
-  doc.text('NOTA DE VENTA', boxX + boxW / 2, boxY + 12.2, { align: 'center' });
+  doc.text('NOTA DE VENTA', boxX + boxW / 2, boxY + 6, { align: 'center' });
 
   // Correlativo NV01-XXXXXX
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9.8);
   doc.setTextColor(15, 23, 42);
-  doc.text(`N° ${data.receiptNumber}`, boxX + boxW / 2, boxY + 20.5, {
+  doc.text(`N° ${data.receiptNumber}`, boxX + boxW / 2, boxY + 15.3, {
     align: 'center',
   });
 
